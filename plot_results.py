@@ -203,24 +203,54 @@ def generate_markdown_summary(data: Dict[str, Any], out_path: Path) -> None:
         f"- **Peak 5-fold CV AUROC:** `{best_auroc:.3f}` at **layer {best_auroc_layer}**",
         "",
         "## 3. Directional Ablation (Valence vs. Orthogonal Random Null)",
-        f"- **Peak SR normalized shift:** `{peak_sr_abl['valence']['sr_norm_shift_mean']:.3f}` at layer **{peak_sr_abl['layer']}** "
+        f"- **Peak single-layer SR normalized shift:** `{peak_sr_abl['valence']['sr_norm_shift_mean']:.3f}` at layer **{peak_sr_abl['layer']}** "
         f"(null 95th pct: `{peak_sr_abl['control_summary']['sr_norm_p95']:.3f}`, "
         f"SR flip rate: `{peak_sr_abl['valence']['sr_flip_rate']*100:.1f}%`, "
         f"exceeds all {peak_sr_abl['control_summary']['n_controls']} controls: `{peak_sr_abl['control_summary']['sr_exceeds_all_controls']}`)",
-        f"- **Peak RC normalized shift:** `{peak_rc_abl['valence']['rc_norm_shift_mean']:.3f}` at layer **{peak_rc_abl['layer']}** "
+        f"- **Peak single-layer RC normalized shift:** `{peak_rc_abl['valence']['rc_norm_shift_mean']:.3f}` at layer **{peak_rc_abl['layer']}** "
         f"(null 95th pct: `{peak_rc_abl['control_summary']['rc_norm_p95']:.3f}`, "
         f"RC flip rate: `{peak_rc_abl['valence']['rc_flip_rate']*100:.1f}%`, "
         f"exceeds all {peak_rc_abl['control_summary']['n_controls']} controls: `{peak_rc_abl['control_summary']['rc_exceeds_all_controls']}`)",
-        "",
-        "## 4. Within- vs. Cross-Condition Residual Patching",
-        f"- **Peak Within SR→SR recovery:** `{peak_sr_sr['sr_to_sr_recovery']:.3f}` at layer **{peak_sr_sr['layer']}**",
-        f"- **Peak Within RC→RC recovery:** `{peak_rc_rc['rc_to_rc_recovery']:.3f}` at layer **{peak_rc_rc['layer']}**",
-        f"- **Peak Cross SR→RC recovery:** `{peak_sr_rc['sr_to_rc_recovery']:.3f}` at layer **{peak_sr_rc['layer']}**",
-        f"- **Peak Cross RC→SR recovery:** `{peak_rc_sr['rc_to_sr_recovery']:.3f}` at layer **{peak_rc_sr['layer']}**",
-        f"- **Peak cosine similarity $\\cos(\\Delta h_\\ell^{{\\mathrm{{SR}}}}, \\Delta h_\\ell^{{\\mathrm{{RC}}}})$:** `{peak_cos['cos_diff_sr_rc_mean']:.3f}` at layer **{peak_cos['layer']}**",
-        "",
-        "## 5. Confound & Sanity Diagnostics",
     ]
+
+    mla = data.get("multilayer_ablation")
+    if mla:
+        lines.extend(
+            [
+                f"- **Multi-layer cumulative ablation ({mla['n_target_layers']} high-AUROC layers `{mla['target_layers']}`):** "
+                f"SR norm shift = `{mla['valence']['sr_norm_shift_mean']:.3f}` (null 95th: `{mla['control_summary']['sr_norm_p95']:.3f}`, flip `{mla['valence']['sr_flip_rate']*100:.1f}%`, exceeds all: `{mla['control_summary']['sr_exceeds_all_controls']}`); "
+                f"RC norm shift = `{mla['valence']['rc_norm_shift_mean']:.3f}` (null 95th: `{mla['control_summary']['rc_norm_p95']:.3f}`, flip `{mla['valence']['rc_flip_rate']*100:.1f}%`, exceeds all: `{mla['control_summary']['rc_exceeds_all_controls']}`)",
+            ]
+        )
+
+    lines.extend(
+        [
+            "",
+            "## 4. Within- vs. Cross-Condition Residual Patching",
+            f"- **Peak Within SR→SR recovery:** `{peak_sr_sr['sr_to_sr_recovery']:.3f}` at layer **{peak_sr_sr['layer']}**",
+            f"- **Peak Within RC→RC recovery:** `{peak_rc_rc['rc_to_rc_recovery']:.3f}` at layer **{peak_rc_rc['layer']}**",
+            f"- **Peak Cross SR→RC recovery (raw replacement):** `{peak_sr_rc['sr_to_rc_recovery']:.3f}` at layer **{peak_sr_rc['layer']}**",
+            f"- **Peak Cross RC→SR recovery (raw replacement):** `{peak_rc_sr['rc_to_sr_recovery']:.3f}` at layer **{peak_rc_sr['layer']}**",
+        ]
+    )
+
+    if "sr_diff_to_rc_recovery" in pat[0]:
+        peak_diff_sr_rc = max(pat, key=lambda r: r["sr_diff_to_rc_recovery"])
+        peak_diff_rc_sr = max(pat, key=lambda r: r["rc_diff_to_sr_recovery"])
+        peak_cos_perp = max(pat, key=lambda r: r["cos_diff_sr_rc_perp_unembed_mean"])
+        lines.extend(
+            [
+                f"- **Peak Cross SR_diff→RC recovery (template-invariant additive):** `{peak_diff_sr_rc['sr_diff_to_rc_recovery']:.3f}` at layer **{peak_diff_sr_rc['layer']}**",
+                f"- **Peak Cross RC_diff→SR recovery (template-invariant additive):** `{peak_diff_rc_sr['rc_diff_to_sr_recovery']:.3f}` at layer **{peak_diff_rc_sr['layer']}**",
+                f"- **Peak unembedding-orthogonal cosine $\\cos_{{\\perp u_{{AB}}}}(\\Delta h_\\ell^{{\\mathrm{{SR}}}}, \\Delta h_\\ell^{{\\mathrm{{RC}}}})$:** `{peak_cos_perp['cos_diff_sr_rc_perp_unembed_mean']:.3f}` at layer **{peak_cos_perp['layer']}** (raw cosine peak: `{peak_cos['cos_diff_sr_rc_mean']:.3f}` at layer **{peak_cos['layer']}**)",
+            ]
+        )
+    else:
+        lines.append(
+            f"- **Peak cosine similarity $\\cos(\\Delta h_\\ell^{{\\mathrm{{SR}}}}, \\Delta h_\\ell^{{\\mathrm{{RC}}}})$:** `{peak_cos['cos_diff_sr_rc_mean']:.3f}` at layer **{peak_cos['layer']}**"
+        )
+
+    lines.extend(["", "## 5. Confound & Sanity Diagnostics"])
     for f in flags:
         lines.append(f"- {f}")
 

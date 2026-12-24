@@ -210,6 +210,6 @@ def test_end_to_end_plotting_and_summary(tmp_path: Path) -> None:
 
     assert fig_path.exists() and fig_path.stat().st_size > 10_000
     summary_text = md_path.read_text(encoding="utf-8")
-    assert "Peak SR normalized shift" in summary_text
+    assert "Peak single-layer SR normalized shift" in summary_text
     assert "Peak Cross SR→RC recovery" in summary_text
     assert "All automated sanity checks passed" in summary_text

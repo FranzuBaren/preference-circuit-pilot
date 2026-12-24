@@ -138,7 +138,7 @@ def main() -> None:
         layer_indices.append(runner.num_layers - 1)
 
     print(
-        f"[4/5] Running directional ablation sweep ({len(layer_indices)} layers, "
+        f"[4/6] Running single-layer directional ablation sweep ({len(layer_indices)} layers, "
         f"{len(selected_pairs)} pairs, K={args.n_controls} orthogonal controls)..."
     )
     ablation_sweep = runner.run_ablation_sweep(
@@ -150,8 +150,18 @@ def main() -> None:
         ablation_positions=args.ablation_positions,
     )
 
+    print("[5/6] Running multi-layer cumulative valence ablation (Hydra-effect test)...")
+    multilayer_ablation = runner.run_multilayer_ablation(
+        selected_pairs=selected_pairs,
+        baseline_map=baseline_map,
+        valence_dirs=valence_dirs,
+        cv_aurocs=cv_aurocs,
+        n_random_controls=args.n_controls,
+        ablation_positions=args.ablation_positions,
+    )
+
     print(
-        f"[5/5] Running within- and cross-condition residual patching "
+        f"[6/6] Running within-, cross-, and additive-diff residual patching "
         f"({len(layer_indices)} layers, {len(selected_pairs)} pairs)..."
     )
     patching_sweep = runner.run_patching_sweep(
@@ -180,6 +190,7 @@ def main() -> None:
         "behavioral_pairs": [asdict(r) for r in beh_results],
         "valence_cv_aurocs": cv_aurocs,
         "ablation_sweep": ablation_sweep,
+        "multilayer_ablation": multilayer_ablation,
         "patching_sweep": patching_sweep,
     }
 

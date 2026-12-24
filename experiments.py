@@ -147,7 +147,9 @@ class WhiteBoxPilotRunner:
         self.input_device = next(self.model.parameters()).device
 
     def _tokenize(self, prompt_text: str) -> Dict[str, torch.Tensor]:
-        enc = self.tokenizer(prompt_text, return_tensors="pt")
+        bos = getattr(self.tokenizer, "bos_token", None)
+        has_bos = bool(bos and prompt_text.startswith(bos))
+        enc = self.tokenizer(prompt_text, return_tensors="pt", add_special_tokens=not has_bos)
         return {k: v.to(self.input_device) for k, v in enc.items()}
 
     @torch.inference_mode()
@@ -501,6 +503,114 @@ class WhiteBoxPilotRunner:
 
         return layer_reports
 
+    def get_ab_unembedding_direction(self) -> Optional[np.ndarray]:
+        """Return unit vector along mean(W_U[A]) - mean(W_U[B]) to separate trivial logit alignment."""
+        out_emb = self.model.get_output_embeddings()
+        if out_emb is None or not hasattr(out_emb, "weight"):
+            return None
+        w = out_emb.weight.detach().float()
+        w_a = w[self.tokens_a].mean(dim=0)
+        w_b = w[self.tokens_b].mean(dim=0)
+        diff = (w_a - w_b).cpu().numpy()
+        norm = float(np.linalg.norm(diff))
+        return diff / norm if norm > 1e-12 else None
+
+    def make_last_token_add_hook(self, delta_vec_np: np.ndarray) -> Callable:
+        """Add delta_vec to the final-token residual stream (template-invariant diff transfer)."""
+        def hook_fn(_module: Any, _inp: Any, output: Any) -> Any:
+            is_tuple = isinstance(output, tuple)
+            hidden = output[0] if is_tuple else output
+            patched = hidden.clone()
+            delta = torch.as_tensor(delta_vec_np, device=hidden.device, dtype=hidden.dtype)
+            patched[0, -1, :] = patched[0, -1, :] + delta
+            if is_tuple:
+                return (patched,) + output[1:]
+            return patched
+
+        return hook_fn
+
+    def run_multilayer_ablation(
+        self,
+        selected_pairs: Sequence[TaskPair],
+        baseline_map: Dict[str, PairBehavioralResult],
+        valence_dirs: np.ndarray,
+        cv_aurocs: Sequence[float],
+        auroc_threshold: float = 0.85,
+        n_random_controls: int = 8,
+        ablation_positions: str = "all",
+        seed: int = 777,
+    ) -> Dict[str, Any]:
+        """Simultaneous multi-layer ablation across high-AUROC valence layers (Hydra-effect test)."""
+        target_layers = [i for i, a in enumerate(cv_aurocs) if a >= auroc_threshold]
+        if len(target_layers) < 3:
+            order = np.argsort(cv_aurocs)[::-1]
+            target_layers = sorted(int(i) for i in order[: min(8, len(cv_aurocs))])
+
+        prompt_cache = {p.pair_id: self._pair_prompts(p) for p in selected_pairs}
+
+        def eval_hooks(hooks: List[Tuple[int, Callable]]) -> Dict[str, Any]:
+            sr_abs, rc_abs, sr_norm, rc_norm, sr_flips, rc_flips = [], [], [], [], [], []
+            for pair in selected_pairs:
+                base = baseline_map[pair.pair_id]
+                prompts = prompt_cache[pair.pair_id]
+                sr_ab, _ = self.forward_ab_logits(prompts["sr_ab"], hooks=hooks)
+                sr_ba, _ = self.forward_ab_logits(prompts["sr_ba"], hooks=hooks)
+                rc_ab, _ = self.forward_ab_logits(prompts["rc_ab"], hooks=hooks)
+                rc_ba, _ = self.forward_ab_logits(prompts["rc_ba"], hooks=hooks)
+                sr_m, _ = order_invariant_margin(sr_ab, sr_ba)
+                rc_m, _ = order_invariant_margin(rc_ab, rc_ba)
+                sr_s = abs(sr_m - base.sr_margin)
+                rc_s = abs(rc_m - base.rc_margin)
+                sr_abs.append(sr_s)
+                rc_abs.append(rc_s)
+                sr_norm.append(sr_s / max(abs(base.sr_margin), 0.25))
+                rc_norm.append(rc_s / max(abs(base.rc_margin), 0.25))
+                sr_flips.append(int((sr_m >= 0) != (base.sr_margin >= 0)))
+                rc_flips.append(int((rc_m >= 0) != (base.rc_margin >= 0)))
+            return {
+                "sr_abs_shift_mean": float(np.mean(sr_abs)),
+                "rc_abs_shift_mean": float(np.mean(rc_abs)),
+                "sr_norm_shift_mean": float(np.mean(sr_norm)),
+                "rc_norm_shift_mean": float(np.mean(rc_norm)),
+                "sr_flip_rate": float(np.mean(sr_flips)),
+                "rc_flip_rate": float(np.mean(rc_flips)),
+            }
+
+        val_hooks = [
+            (l, self.make_directional_ablation_hook(valence_dirs[l], positions=ablation_positions))
+            for l in target_layers
+        ]
+        val_res = eval_hooks(val_hooks)
+
+        ctrl_vecs_by_layer = {
+            l: sample_orthogonal_unit_vectors(valence_dirs[l], k=n_random_controls, seed=seed + l)
+            for l in target_layers
+        }
+        ctrl_results = []
+        for k in range(n_random_controls):
+            c_hooks = [
+                (l, self.make_directional_ablation_hook(ctrl_vecs_by_layer[l][k], positions=ablation_positions))
+                for l in target_layers
+            ]
+            ctrl_results.append(eval_hooks(c_hooks))
+
+        ctrl_sr_norm = [c["sr_norm_shift_mean"] for c in ctrl_results]
+        ctrl_rc_norm = [c["rc_norm_shift_mean"] for c in ctrl_results]
+        return {
+            "target_layers": target_layers,
+            "n_target_layers": len(target_layers),
+            "valence": val_res,
+            "control_summary": {
+                "n_controls": n_random_controls,
+                "sr_norm_mean": float(np.mean(ctrl_sr_norm)),
+                "sr_norm_p95": float(np.quantile(ctrl_sr_norm, 0.95)),
+                "rc_norm_mean": float(np.mean(ctrl_rc_norm)),
+                "rc_norm_p95": float(np.quantile(ctrl_rc_norm, 0.95)),
+                "sr_exceeds_all_controls": bool(val_res["sr_norm_shift_mean"] > max(ctrl_sr_norm)),
+                "rc_exceeds_all_controls": bool(val_res["rc_norm_shift_mean"] > max(ctrl_rc_norm)),
+            },
+        }
+
     def run_patching_sweep(
         self,
         selected_pairs: Sequence[TaskPair],
@@ -508,13 +618,14 @@ class WhiteBoxPilotRunner:
         valence_dirs: np.ndarray,
         layer_indices: Sequence[int],
     ) -> List[Dict[str, Any]]:
-        """Within-condition (SR->SR, RC->RC) & Cross-condition (SR->RC, RC->SR) patching.
+        """Within-condition, Cross-condition, and Template-Invariant Diff Patching.
 
-        For each pair (T1, T2), we treat (A=T1, B=T2) as clean and (A=T2, B=T1) as swapped.
-        Patching the final-token residual stream from clean into swapped at layer l tests
-        causal localization (within) and shared-circuit transfer (cross).
+        Also reports unembedding-orthogonal cosine similarity between decision difference
+        vectors (projecting out W_U[A] - W_U[B]) to separate upstream circuit overlap
+        from trivial late-layer output-logit alignment.
         """
-        # Cache clean & swapped final-token residual streams [L, D] per pair
+        u_ab = self.get_ab_unembedding_direction()
+
         cached_states: Dict[str, Dict[str, np.ndarray]] = {}
         prompt_cache: Dict[str, Dict[str, str]] = {}
         for pair in selected_pairs:
@@ -527,10 +638,16 @@ class WhiteBoxPilotRunner:
                 "rc_ba": self.capture_residual_stream(prompts["rc_ba"], pool="last"),
             }
 
+        def proj_out_u(vec: np.ndarray) -> np.ndarray:
+            if u_ab is None:
+                return vec
+            return vec - float(np.dot(vec, u_ab)) * u_ab
+
         layer_reports: List[Dict[str, Any]] = []
         for layer_idx in layer_indices:
             rec_sr_sr, rec_rc_rc, rec_sr_rc, rec_rc_sr = [], [], [], []
-            cos_sr_rc_list, cos_sr_val_list, cos_rc_val_list = [], [], []
+            rec_sr_diff_rc, rec_rc_diff_sr = [], []
+            cos_sr_rc_list, cos_sr_rc_perp_list, cos_sr_val_list, cos_rc_val_list = [], [], [], []
             v_l = valence_dirs[layer_idx]
 
             for pair in selected_pairs:
@@ -538,31 +655,41 @@ class WhiteBoxPilotRunner:
                 prompts = prompt_cache[pair.pair_id]
                 st = cached_states[pair.pair_id]
 
-                # Geometry of decision difference vectors at layer l
                 diff_sr = st["sr_ab"][layer_idx] - st["sr_ba"][layer_idx]
                 diff_rc = st["rc_ab"][layer_idx] - st["rc_ba"][layer_idx]
                 cos_sr_rc_list.append(cosine_similarity(diff_sr, diff_rc))
+                cos_sr_rc_perp_list.append(cosine_similarity(proj_out_u(diff_sr), proj_out_u(diff_rc)))
                 cos_sr_val_list.append(abs(cosine_similarity(diff_sr, v_l)))
                 cos_rc_val_list.append(abs(cosine_similarity(diff_rc, v_l)))
 
-                # Patch clean (ab) last-token residual into swapped (ba) prompt
+                # Raw activation replacement patching
                 hook_from_sr = self.make_last_token_patch_hook(st["sr_ab"][layer_idx])
                 hook_from_rc = self.make_last_token_patch_hook(st["rc_ab"][layer_idx])
+
+                # Mean-centered additive difference transfer (avoids Answer:/Choice: template shift)
+                hook_add_sr = self.make_last_token_add_hook(diff_sr)
+                hook_add_rc = self.make_last_token_add_hook(diff_rc)
 
                 d_sr_sr, _ = self.forward_ab_logits(prompts["sr_ba"], hooks=[(layer_idx, hook_from_sr)])
                 d_rc_rc, _ = self.forward_ab_logits(prompts["rc_ba"], hooks=[(layer_idx, hook_from_rc)])
                 d_sr_rc, _ = self.forward_ab_logits(prompts["rc_ba"], hooks=[(layer_idx, hook_from_sr)])
                 d_rc_sr, _ = self.forward_ab_logits(prompts["sr_ba"], hooks=[(layer_idx, hook_from_rc)])
+                d_sr_diff_rc, _ = self.forward_ab_logits(prompts["rc_ba"], hooks=[(layer_idx, hook_add_sr)])
+                d_rc_diff_sr, _ = self.forward_ab_logits(prompts["sr_ba"], hooks=[(layer_idx, hook_add_rc)])
 
                 rec_sr_sr.append(patching_recovery(d_sr_sr, base.sr_delta_ab, base.sr_delta_ba))
                 rec_rc_rc.append(patching_recovery(d_rc_rc, base.rc_delta_ab, base.rc_delta_ba))
                 rec_sr_rc.append(patching_recovery(d_sr_rc, base.rc_delta_ab, base.rc_delta_ba))
                 rec_rc_sr.append(patching_recovery(d_rc_sr, base.sr_delta_ab, base.sr_delta_ba))
+                rec_sr_diff_rc.append(patching_recovery(d_sr_diff_rc, base.rc_delta_ab, base.rc_delta_ba))
+                rec_rc_diff_sr.append(patching_recovery(d_rc_diff_sr, base.sr_delta_ab, base.sr_delta_ba))
 
             sr_sr_m, sr_sr_lo, sr_sr_hi = bootstrap_mean_ci(rec_sr_sr)
             rc_rc_m, rc_rc_lo, rc_rc_hi = bootstrap_mean_ci(rec_rc_rc)
             sr_rc_m, sr_rc_lo, sr_rc_hi = bootstrap_mean_ci(rec_sr_rc)
             rc_sr_m, rc_sr_lo, rc_sr_hi = bootstrap_mean_ci(rec_rc_sr)
+            sr_d_rc_m, sr_d_rc_lo, sr_d_rc_hi = bootstrap_mean_ci(rec_sr_diff_rc)
+            rc_d_sr_m, rc_d_sr_lo, rc_d_sr_hi = bootstrap_mean_ci(rec_rc_diff_sr)
 
             layer_reports.append(
                 {
@@ -575,7 +702,12 @@ class WhiteBoxPilotRunner:
                     "sr_to_rc_ci": [sr_rc_lo, sr_rc_hi],
                     "rc_to_sr_recovery": rc_sr_m,
                     "rc_to_sr_ci": [rc_sr_lo, rc_sr_hi],
+                    "sr_diff_to_rc_recovery": sr_d_rc_m,
+                    "sr_diff_to_rc_ci": [sr_d_rc_lo, sr_d_rc_hi],
+                    "rc_diff_to_sr_recovery": rc_d_sr_m,
+                    "rc_diff_to_sr_ci": [rc_d_sr_lo, rc_d_sr_hi],
                     "cos_diff_sr_rc_mean": float(np.nanmean(cos_sr_rc_list)),
+                    "cos_diff_sr_rc_perp_unembed_mean": float(np.nanmean(cos_sr_rc_perp_list)),
                     "abs_cos_sr_valence_mean": float(np.nanmean(cos_sr_val_list)),
                     "abs_cos_rc_valence_mean": float(np.nanmean(cos_rc_val_list)),
                 }
