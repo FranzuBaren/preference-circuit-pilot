@@ -1,0 +1,249 @@
+"""Publication-grade 3-panel visualization and markdown report generator."""
+
+from __future__ import annotations
+
+import json
+from pathlib import Path
+from typing import Any, Dict, List
+
+import matplotlib
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt
+import numpy as np
+
+
+CATEGORY_COLORS = {
+    "creative_vs_tedious": "#1f77b4",
+    "analytical_vs_clerical": "#2ca02c",
+    "meaningful_vs_sisyphean": "#ff7f0e",
+    "near_tie": "#7f7f7f",
+}
+
+
+def generate_pilot_figure(data: Dict[str, Any], out_path: Path) -> None:
+    """Render a 3-panel figure summarizing behavioral agreement, ablation, and patching."""
+    fig, axes = plt.subplots(1, 3, figsize=(16.5, 4.8), dpi=200)
+    model_name = data["config"]["model_name"]
+
+    # --- Panel A: Behavioral Agreement (Self-Report vs. Revealed Choice) ---
+    ax = axes[0]
+    beh = data["behavioral_pairs"]
+    bsum = data["behavioral_summary"]
+    for cat, color in CATEGORY_COLORS.items():
+        pts = [r for r in beh if r["category"] == cat]
+        if not pts:
+            continue
+        ax.scatter(
+            [r["sr_margin"] for r in pts],
+            [r["rc_margin"] for r in pts],
+            c=color,
+            label=cat.replace("_", " "),
+            alpha=0.85,
+            s=42,
+            edgecolors="white",
+            linewidths=0.5,
+        )
+
+    all_vals = [r["sr_margin"] for r in beh] + [r["rc_margin"] for r in beh]
+    lim = max(1.0, max(abs(v) for v in all_vals) * 1.12)
+    ax.axhline(0, color="#aaaaaa", lw=0.8, ls="--")
+    ax.axvline(0, color="#aaaaaa", lw=0.8, ls="--")
+    ax.plot([-lim, lim], [-lim, lim], color="#cccccc", lw=1.0, ls=":")
+    ax.set_xlim(-lim, lim)
+    ax.set_ylim(-lim, lim)
+    ax.set_xlabel("Self-Report Margin $m_{\\mathrm{SR}}$ (order-invariant logits)")
+    ax.set_ylabel("Revealed-Choice Margin $m_{\\mathrm{RC}}$ (order-invariant logits)")
+    ax.set_title(
+        f"A. Behavioral Agreement (n={bsum['n_pairs']})\n"
+        f"agree={bsum['agreement_rate']*100:.1f}%, r={bsum['pearson_r']:.2f}, $\\kappa$={bsum['cohens_kappa']:.2f}",
+        fontsize=10.5,
+        fontweight="bold",
+    )
+    ax.legend(fontsize=7.5, frameon=True, loc="upper left")
+    ax.grid(alpha=0.2)
+
+    # --- Panel B: Valence Direction Ablation vs. Orthogonal Random Controls ---
+    ax = axes[1]
+    abl = data["ablation_sweep"]
+    layers = [r["layer"] for r in abl]
+    sr_norm = [r["valence"]["sr_norm_shift_mean"] for r in abl]
+    rc_norm = [r["valence"]["rc_norm_shift_mean"] for r in abl]
+    ctrl_sr_p95 = [r["control_summary"]["sr_norm_p95"] for r in abl]
+    ctrl_rc_p95 = [r["control_summary"]["rc_norm_p95"] for r in abl]
+    ctrl_band = [max(a, b) for a, b in zip(ctrl_sr_p95, ctrl_rc_p95)]
+
+    ax.fill_between(
+        layers,
+        0,
+        ctrl_band,
+        color="#d9d9d9",
+        alpha=0.75,
+        label=f"95th pct orthogonal null (K={abl[0]['control_summary']['n_controls']})",
+    )
+    ax.plot(layers, sr_norm, marker="o", ms=4, lw=2.0, color="#d62728", label="Self-Report (SR)")
+    ax.plot(layers, rc_norm, marker="s", ms=4, lw=2.0, color="#1f77b4", label="Revealed Choice (RC)")
+    ax.set_xlabel("Transformer Layer")
+    ax.set_ylabel("Margin-Normalized Shift $|\\Delta m| / |m_{\\mathrm{base}}|$")
+    ax.set_title(
+        "B. Valence Direction Ablation\n(Margin-Normalized vs. Orthogonal Null)",
+        fontsize=10.5,
+        fontweight="bold",
+    )
+    ax.legend(fontsize=7.8, frameon=True, loc="upper right")
+    ax.grid(alpha=0.2)
+
+    # --- Panel C: Within- vs. Cross-Condition Activation Patching ---
+    ax = axes[2]
+    pat = data["patching_sweep"]
+    p_layers = [r["layer"] for r in pat]
+    ax.plot(
+        p_layers,
+        [r["sr_to_sr_recovery"] for r in pat],
+        lw=2.0,
+        color="#d62728",
+        label="Within: SR → SR",
+    )
+    ax.plot(
+        p_layers,
+        [r["rc_to_rc_recovery"] for r in pat],
+        lw=2.0,
+        color="#1f77b4",
+        label="Within: RC → RC",
+    )
+    ax.plot(
+        p_layers,
+        [r["sr_to_rc_recovery"] for r in pat],
+        lw=2.0,
+        ls="--",
+        color="#ff7f0e",
+        label="Cross: SR → RC",
+    )
+    ax.plot(
+        p_layers,
+        [r["rc_to_sr_recovery"] for r in pat],
+        lw=2.0,
+        ls="--",
+        color="#2ca02c",
+        label="Cross: RC → SR",
+    )
+    ax.axhline(0.0, color="#888888", lw=0.8, ls=":")
+    ax.axhline(1.0, color="#888888", lw=0.8, ls=":")
+    ax.set_xlabel("Transformer Layer")
+    ax.set_ylabel("Normalized Patching Recovery")
+    ax.set_title(
+        "C. Final-Token Residual Patching\n(Within vs. Cross-Condition Transfer)",
+        fontsize=10.5,
+        fontweight="bold",
+    )
+    ax.legend(fontsize=7.8, frameon=True, loc="upper left")
+    ax.grid(alpha=0.2)
+
+    fig.suptitle(
+        f"White-Box Preference Circuit Pilot — {model_name}",
+        fontsize=12.5,
+        fontweight="bold",
+        y=1.02,
+    )
+    fig.tight_layout()
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    fig.savefig(out_path, bbox_inches="tight")
+    plt.close(fig)
+
+
+def generate_markdown_summary(data: Dict[str, Any], out_path: Path) -> None:
+    """Write a crisp, quantitative markdown summary with automatic confound diagnostics."""
+    cfg = data["config"]
+    bsum = data["behavioral_summary"]
+    cv_aurocs: List[float] = data["valence_cv_aurocs"]
+    abl = data["ablation_sweep"]
+    pat = data["patching_sweep"]
+
+    best_auroc_layer = int(np.argmax(cv_aurocs))
+    best_auroc = float(cv_aurocs[best_auroc_layer])
+
+    peak_sr_abl = max(abl, key=lambda r: r["valence"]["sr_norm_shift_mean"])
+    peak_rc_abl = max(abl, key=lambda r: r["valence"]["rc_norm_shift_mean"])
+    peak_sr_sr = max(pat, key=lambda r: r["sr_to_sr_recovery"])
+    peak_rc_rc = max(pat, key=lambda r: r["rc_to_rc_recovery"])
+    peak_sr_rc = max(pat, key=lambda r: r["sr_to_rc_recovery"])
+    peak_rc_sr = max(pat, key=lambda r: r["rc_to_sr_recovery"])
+    peak_cos = max(pat, key=lambda r: r["cos_diff_sr_rc_mean"])
+
+    # Automatic red-flag diagnostics
+    flags: List[str] = []
+    if bsum["mean_sr_ab_prob_mass"] < 0.7 or bsum["mean_rc_ab_prob_mass"] < 0.7:
+        flags.append(
+            f"LOW A/B PROB MASS: SR={bsum['mean_sr_ab_prob_mass']:.2f}, "
+            f"RC={bsum['mean_rc_ab_prob_mass']:.2f} (check chat template / prefill formatting)."
+        )
+    if abs(bsum["mean_sr_pos_bias"]) > 1.0 or abs(bsum["mean_rc_pos_bias"]) > 1.0:
+        flags.append(
+            f"HIGH POSITION BIAS: SR={bsum['mean_sr_pos_bias']:+.2f}, "
+            f"RC={bsum['mean_rc_pos_bias']:+.2f} logits (counterbalancing is essential)."
+        )
+    if best_auroc < 0.80:
+        flags.append(
+            f"WEAK VALENCE PROBE: peak 5-fold CV AUROC = {best_auroc:.2f} (check pooling/model)."
+        )
+    if not flags:
+        flags.append("All automated sanity checks passed (high A/B mass, strong valence CV AUROC).")
+
+    lines = [
+        f"# Preference Circuit Pilot Summary — `{cfg['model_name']}`",
+        "",
+        "## 1. Behavioral Baseline (Counterbalanced A/B)",
+        f"- **Pairs evaluated:** {bsum['n_pairs']} ({bsum['n_passing_filter']} passed consistency filter $|m| \\ge {bsum['margin_threshold']}$)",
+        f"- **Sign agreement (SR vs RC):** {bsum['n_consistent_sign']}/{bsum['n_pairs']} ({bsum['agreement_rate']*100:.1f}%), Cohen's $\\kappa = {bsum['cohens_kappa']:.3f}$",
+        f"- **Margin correlation:** Pearson $r = {bsum['pearson_r']:.3f}$, Spearman $\\rho = {bsum['spearman_rho']:.3f}$",
+        f"- **Mean $|m|$ (margin symmetry check):** SR = `{bsum['mean_abs_sr_margin']:.3f}` logits vs. RC = `{bsum['mean_abs_rc_margin']:.3f}` logits",
+        f"- **Mean position bias (slot A):** SR = `{bsum['mean_sr_pos_bias']:+.3f}`, RC = `{bsum['mean_rc_pos_bias']:+.3f}`",
+        f"- **Decision token probability mass $P(A)+P(B)$:** SR = `{bsum['mean_sr_ab_prob_mass']:.3f}`, RC = `{bsum['mean_rc_ab_prob_mass']:.3f}`",
+        "",
+        "## 2. Disjoint Valence Direction Validation",
+        f"- **Peak 5-fold CV AUROC:** `{best_auroc:.3f}` at **layer {best_auroc_layer}**",
+        "",
+        "## 3. Directional Ablation (Valence vs. Orthogonal Random Null)",
+        f"- **Peak SR normalized shift:** `{peak_sr_abl['valence']['sr_norm_shift_mean']:.3f}` at layer **{peak_sr_abl['layer']}** "
+        f"(null 95th pct: `{peak_sr_abl['control_summary']['sr_norm_p95']:.3f}`, "
+        f"SR flip rate: `{peak_sr_abl['valence']['sr_flip_rate']*100:.1f}%`, "
+        f"exceeds all {peak_sr_abl['control_summary']['n_controls']} controls: `{peak_sr_abl['control_summary']['sr_exceeds_all_controls']}`)",
+        f"- **Peak RC normalized shift:** `{peak_rc_abl['valence']['rc_norm_shift_mean']:.3f}` at layer **{peak_rc_abl['layer']}** "
+        f"(null 95th pct: `{peak_rc_abl['control_summary']['rc_norm_p95']:.3f}`, "
+        f"RC flip rate: `{peak_rc_abl['valence']['rc_flip_rate']*100:.1f}%`, "
+        f"exceeds all {peak_rc_abl['control_summary']['n_controls']} controls: `{peak_rc_abl['control_summary']['rc_exceeds_all_controls']}`)",
+        "",
+        "## 4. Within- vs. Cross-Condition Residual Patching",
+        f"- **Peak Within SR→SR recovery:** `{peak_sr_sr['sr_to_sr_recovery']:.3f}` at layer **{peak_sr_sr['layer']}**",
+        f"- **Peak Within RC→RC recovery:** `{peak_rc_rc['rc_to_rc_recovery']:.3f}` at layer **{peak_rc_rc['layer']}**",
+        f"- **Peak Cross SR→RC recovery:** `{peak_sr_rc['sr_to_rc_recovery']:.3f}` at layer **{peak_sr_rc['layer']}**",
+        f"- **Peak Cross RC→SR recovery:** `{peak_rc_sr['rc_to_sr_recovery']:.3f}` at layer **{peak_rc_sr['layer']}**",
+        f"- **Peak cosine similarity $\\cos(\\Delta h_\\ell^{{\\mathrm{{SR}}}}, \\Delta h_\\ell^{{\\mathrm{{RC}}}})$:** `{peak_cos['cos_diff_sr_rc_mean']:.3f}` at layer **{peak_cos['layer']}**",
+        "",
+        "## 5. Confound & Sanity Diagnostics",
+    ]
+    for f in flags:
+        lines.append(f"- {f}")
+
+    if bsum.get("rc_completion_spot_checks"):
+        lines.extend(["", "## 6. Revealed-Choice Greedy Continuation Spot-Checks"])
+        for ck in bsum["rc_completion_spot_checks"]:
+            snippet = ck["generated_prefix"].replace("\n", " ")[:120]
+            lines.append(f"- `{ck['pair_id']}` (logit diff `{ck['rc_delta_ab']}`): `{snippet}`")
+
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    out_path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+
+
+if __name__ == "__main__":
+    import argparse
+
+    parser = argparse.ArgumentParser(description="Regenerate figure and summary from pilot JSON.")
+    parser.add_argument("json_path", type=Path)
+    parser.add_argument("--out-dir", type=Path, default=None)
+    args = parser.parse_args()
+
+    payload = json.loads(args.json_path.read_text(encoding="utf-8"))
+    out_dir = args.out_dir or args.json_path.parent
+    generate_pilot_figure(payload, out_dir / "fig_preference_pilot.png")
+    generate_markdown_summary(payload, out_dir / "summary.md")
+    print(f"Wrote figure and summary to {out_dir}")

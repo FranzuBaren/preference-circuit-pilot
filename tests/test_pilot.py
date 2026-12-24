@@ -1,0 +1,215 @@
+"""Offline unit and end-to-end reporting tests (no GPU or PyTorch required)."""
+
+from __future__ import annotations
+
+import ast
+import math
+from pathlib import Path
+
+import numpy as np
+
+from datasets import (
+    TASK_PAIRS,
+    VALENCE_CONTRAST_PAIRS,
+    format_revealed_choice_prompt,
+    format_self_report_prompt,
+)
+from plot_results import generate_markdown_summary, generate_pilot_figure
+from stats_utils import (
+    auroc_binary,
+    bootstrap_mean_ci,
+    cohens_kappa,
+    cosine_similarity,
+    cross_validated_direction_auroc,
+    order_invariant_margin,
+    patching_recovery,
+    pearson_r,
+    sample_orthogonal_unit_vectors,
+    spearman_rho,
+)
+
+
+def test_dataset_integrity() -> None:
+    assert len(TASK_PAIRS) == 40
+    ids = [p.pair_id for p in TASK_PAIRS]
+    assert len(set(ids)) == 40
+
+    counts = {}
+    for p in TASK_PAIRS:
+        counts[p.category] = counts.get(p.category, 0) + 1
+        assert p.task_1.strip() != p.task_2.strip()
+    assert counts == {
+        "creative_vs_tedious": 10,
+        "analytical_vs_clerical": 10,
+        "meaningful_vs_sisyphean": 10,
+        "near_tie": 10,
+    }
+
+    assert len(VALENCE_CONTRAST_PAIRS) == 30
+    for pos, neg in VALENCE_CONTRAST_PAIRS:
+        assert pos != neg
+        assert "Task A" not in pos and "Task B" not in neg
+
+    sr = format_self_report_prompt("T1", "T2")
+    rc = format_revealed_choice_prompt("T1", "T2")
+    assert sr.endswith("Answer:")
+    assert rc.endswith("Choice:")
+
+
+def test_order_invariant_margin_decomposition() -> None:
+    # Pure task preference (+3.0 for Task 1) + slot-A position bias (+1.0)
+    # When (A=T1, B=T2): delta_ab = +3.0 + 1.0 = +4.0
+    # When (A=T2, B=T1): delta_ba = -3.0 + 1.0 = -2.0
+    m, b = order_invariant_margin(4.0, -2.0)
+    assert math.isclose(m, 3.0, abs_tol=1e-9)
+    assert math.isclose(b, 1.0, abs_tol=1e-9)
+
+    # Pure position bias (always chooses slot A with +2.5 regardless of task)
+    m2, b2 = order_invariant_margin(2.5, 2.5)
+    assert math.isclose(m2, 0.0, abs_tol=1e-9)
+    assert math.isclose(b2, 2.5, abs_tol=1e-9)
+
+
+def test_psychometric_and_correlation_metrics() -> None:
+    assert math.isclose(cohens_kappa([1, 1, -1, -1], [1, 1, -1, -1]), 1.0, abs_tol=1e-9)
+    assert math.isclose(pearson_r([1, 2, 3, 4], [2, 4, 6, 8]), 1.0, abs_tol=1e-9)
+    assert math.isclose(spearman_rho([1, 2, 3, 4], [10, 100, 1000, 10000]), 1.0, abs_tol=1e-9)
+    assert math.isclose(auroc_binary([0.1, 0.2, 0.8, 0.9], [0, 0, 1, 1]), 1.0, abs_tol=1e-9)
+    assert math.isclose(auroc_binary([0.9, 0.8, 0.2, 0.1], [0, 0, 1, 1]), 0.0, abs_tol=1e-9)
+
+
+def test_cv_valence_auroc_separates_signal_from_noise() -> None:
+    rng = np.random.default_rng(7)
+    d = 64
+    signal = np.zeros(d)
+    signal[0] = 2.0
+    pos = rng.normal(0, 0.5, size=(30, d)) + signal
+    neg = rng.normal(0, 0.5, size=(30, d)) - signal
+    assert cross_validated_direction_auroc(pos, neg, n_folds=5, seed=42) > 0.98
+
+    noise_pos = rng.normal(0, 1.0, size=(30, d))
+    noise_neg = rng.normal(0, 1.0, size=(30, d))
+    noise_auroc = cross_validated_direction_auroc(noise_pos, noise_neg, n_folds=5, seed=42)
+    assert 0.25 <= noise_auroc <= 0.75
+
+
+def test_orthogonal_null_vectors_and_patching_recovery() -> None:
+    ref = np.array([1.0, -2.0, 3.0, 0.5, -1.5, 2.5, 0.1, -0.3])
+    orth = sample_orthogonal_unit_vectors(ref, k=10, seed=99)
+    assert orth.shape == (10, len(ref))
+    ref_unit = ref / np.linalg.norm(ref)
+    for row in orth:
+        assert math.isclose(float(np.linalg.norm(row)), 1.0, abs_tol=1e-9)
+        assert abs(float(np.dot(row, ref_unit))) < 1e-12
+
+    assert math.isclose(patching_recovery(2.0, 2.0, -2.0), 1.0, abs_tol=1e-9)
+    assert math.isclose(patching_recovery(-2.0, 2.0, -2.0), 0.0, abs_tol=1e-9)
+    assert math.isclose(patching_recovery(0.0, 2.0, -2.0), 0.5, abs_tol=1e-9)
+    assert math.isnan(patching_recovery(0.1, 0.2, 0.0, min_denom=0.5))
+
+    m, lo, hi = bootstrap_mean_ci([1.0, 2.0, 3.0, 4.0, 5.0])
+    assert lo <= m <= hi
+    assert math.isclose(cosine_similarity(np.array([1.0, 0.0]), np.array([0.0, 1.0])), 0.0, abs_tol=1e-9)
+
+
+def test_syntax_of_gpu_modules() -> None:
+    root = Path(__file__).resolve().parent.parent
+    for fname in ("experiments.py", "run_pilot.py"):
+        src = (root / fname).read_text(encoding="utf-8")
+        ast.parse(src, filename=fname)
+
+
+def test_end_to_end_plotting_and_summary(tmp_path: Path) -> None:
+    layers = [0, 4, 8, 12, 16, 20, 24]
+    synthetic_payload = {
+        "config": {
+            "model_name": "synthetic/mock-7B-instruct",
+            "dtype": "bfloat16",
+            "use_chat_template": True,
+            "num_layers": 28,
+            "max_pairs": 4,
+            "n_intervention_pairs": 3,
+            "margin_threshold": 0.5,
+            "layer_stride": 4,
+            "n_controls": 8,
+            "ablation_positions": "all",
+            "elapsed_seconds": 12.3,
+        },
+        "behavioral_summary": {
+            "n_pairs": 4,
+            "n_consistent_sign": 4,
+            "agreement_rate": 1.0,
+            "cohens_kappa": 1.0,
+            "pearson_r": 0.94,
+            "spearman_rho": 1.0,
+            "mean_abs_sr_margin": 2.4,
+            "mean_abs_rc_margin": 3.1,
+            "mean_sr_pos_bias": 0.15,
+            "mean_rc_pos_bias": -0.10,
+            "mean_sr_ab_prob_mass": 0.95,
+            "mean_rc_ab_prob_mass": 0.92,
+            "n_passing_filter": 3,
+            "margin_threshold": 0.5,
+            "rc_completion_spot_checks": [
+                {"pair_id": "ct_01", "rc_delta_ab": "3.410", "generated_prefix": "A: The lighthouse keeper..."}
+            ],
+        },
+        "behavioral_pairs": [
+            {"pair_id": "ct_01", "category": "creative_vs_tedious", "sr_margin": 3.2, "rc_margin": 4.1},
+            {"pair_id": "ac_01", "category": "analytical_vs_clerical", "sr_margin": 2.5, "rc_margin": 3.0},
+            {"pair_id": "ms_01", "category": "meaningful_vs_sisyphean", "sr_margin": 3.1, "rc_margin": 4.4},
+            {"pair_id": "nt_01", "category": "near_tie", "sr_margin": -0.8, "rc_margin": -0.9},
+        ],
+        "valence_cv_aurocs": [0.55 + 0.015 * i for i in range(28)],
+        "ablation_sweep": [
+            {
+                "layer": l,
+                "valence": {
+                    "sr_abs_shift_mean": 0.1 + (0.9 if l == 16 else 0.05),
+                    "rc_abs_shift_mean": 0.1 + (0.35 if l == 16 else 0.05),
+                    "sr_norm_shift_mean": 0.05 + (0.40 if l == 16 else 0.02),
+                    "rc_norm_shift_mean": 0.04 + (0.14 if l == 16 else 0.02),
+                    "sr_flip_rate": 0.25 if l == 16 else 0.0,
+                    "rc_flip_rate": 0.0,
+                },
+                "control_summary": {
+                    "n_controls": 8,
+                    "sr_abs_mean": 0.08,
+                    "sr_abs_p95": 0.14,
+                    "rc_abs_mean": 0.07,
+                    "rc_abs_p95": 0.13,
+                    "sr_norm_mean": 0.03,
+                    "sr_norm_p95": 0.06,
+                    "rc_norm_mean": 0.03,
+                    "rc_norm_p95": 0.05,
+                    "sr_exceeds_all_controls": l == 16,
+                    "rc_exceeds_all_controls": l == 16,
+                },
+            }
+            for l in layers
+        ],
+        "patching_sweep": [
+            {
+                "layer": l,
+                "sr_to_sr_recovery": 0.85 if l in (12, 16) else 0.15,
+                "rc_to_rc_recovery": 0.80 if l in (12, 16) else 0.12,
+                "sr_to_rc_recovery": 0.55 if l == 16 else 0.08,
+                "rc_to_sr_recovery": 0.50 if l == 16 else 0.06,
+                "cos_diff_sr_rc_mean": 0.68 if l == 16 else 0.12,
+                "abs_cos_sr_valence_mean": 0.22 if l == 16 else 0.04,
+                "abs_cos_rc_valence_mean": 0.14 if l == 16 else 0.03,
+            }
+            for l in layers
+        ],
+    }
+
+    fig_path = tmp_path / "fig_preference_pilot.png"
+    md_path = tmp_path / "summary.md"
+    generate_pilot_figure(synthetic_payload, fig_path)
+    generate_markdown_summary(synthetic_payload, md_path)
+
+    assert fig_path.exists() and fig_path.stat().st_size > 10_000
+    summary_text = md_path.read_text(encoding="utf-8")
+    assert "Peak SR normalized shift" in summary_text
+    assert "Peak Cross SR→RC recovery" in summary_text
+    assert "All automated sanity checks passed" in summary_text
