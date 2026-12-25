@@ -119,9 +119,71 @@ def test_orthogonal_null_vectors_and_patching_recovery() -> None:
 
 def test_syntax_of_gpu_modules() -> None:
     root = Path(__file__).resolve().parent.parent
-    for fname in ("experiments.py", "run_pilot.py", "plot_cross_family.py"):
+    for fname in ("experiments.py", "run_pilot.py", "plot_cross_family.py", "run_kl_control.py"):
         src = (root / fname).read_text(encoding="utf-8")
         ast.parse(src, filename=fname)
+
+
+def test_kl_control_module_offline() -> None:
+    from run_kl_control import NEUTRAL_TEXTS, format_kl_markdown
+
+    assert len(NEUTRAL_TEXTS) == 30
+    assert len(set(NEUTRAL_TEXTS)) == 30
+    for sentence in NEUTRAL_TEXTS:
+        assert len(sentence.split()) >= 10
+        for forbidden in ("Task A", "Task B", "Task M", "Task K", "prefer"):
+            assert forbidden not in sentence
+
+    synthetic_kl = [
+        {
+            "model_name": "synthetic/mock-8B",
+            "num_layers": 32,
+            "peak_layer": 11,
+            "mid_layers": list(range(10, 21)),
+            "n_neutral_texts": 30,
+            "valence_proj_std_at_peak": 0.78,
+            "elapsed_seconds": 42.0,
+            "single_layer_ablation": {
+                "valence_kl_nats": 0.0021,
+                "ctrl_kl_mean_nats": 0.0018,
+                "ctrl_kl_p95_nats": 0.0024,
+                "ctrl_kl_max_nats": 0.0025,
+                "kl_ratio_vs_ctrl_mean": 1.17,
+                "exceeds_all_controls": False,
+            },
+            "mid_band_ablation": {
+                "valence_kl_nats": 0.0145,
+                "ctrl_kl_mean_nats": 0.0110,
+                "ctrl_kl_p95_nats": 0.0132,
+                "ctrl_kl_max_nats": 0.0139,
+                "kl_ratio_vs_ctrl_mean": 1.32,
+                "exceeds_all_controls": True,
+            },
+            "steering_kl": [
+                {
+                    "alpha_sigma": -3.0,
+                    "valence_kl_nats": 0.4500,
+                    "ctrl_kl_mean_nats": 0.1200,
+                    "ctrl_kl_p95_nats": 0.1500,
+                    "kl_ratio_vs_ctrl_mean": 3.75,
+                },
+                {
+                    "alpha_sigma": 3.0,
+                    "valence_kl_nats": 0.4800,
+                    "ctrl_kl_mean_nats": 0.1250,
+                    "ctrl_kl_p95_nats": 0.1550,
+                    "kl_ratio_vs_ctrl_mean": 3.84,
+                },
+            ],
+        }
+    ]
+    md = format_kl_markdown(synthetic_kl)
+    assert "Neutral-Text KL-Divergence Specificity Control" in md
+    assert "synthetic/mock-8B" in md
+    assert "Single-layer L11 ablation KL" in md
+    assert "Mid-band L10..20 ablation KL" in md
+    assert "alpha=-3.0σ" in md and "alpha=+3.0σ" in md
+
 
 
 def test_end_to_end_plotting_and_summary(tmp_path: Path) -> None:
