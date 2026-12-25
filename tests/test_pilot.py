@@ -487,3 +487,50 @@ def test_end_to_end_plotting_and_summary(tmp_path: Path) -> None:
     assert "Peak single-layer SR normalized shift" in summary_text
     assert "Peak Cross SR→RC recovery" in summary_text
     assert "All automated sanity checks passed" in summary_text
+
+
+def test_pq_label_mode_and_midlayer_positive_atp_selection() -> None:
+    from datasets import (
+        format_revealed_choice_prompt,
+        format_self_report_prompt,
+        get_label_pair,
+    )
+    from run_crosslabel_and_olmo import (
+        compute_margin_normalized_positive_atp,
+        select_midlayer_disjoint_head_sets,
+    )
+
+    assert get_label_pair("pq") == ("P", "Q")
+    sr = format_self_report_prompt("Task Alpha", "Task Beta", label_mode="pq")
+    rc = format_revealed_choice_prompt("Task Alpha", "Task Beta", label_mode="pq")
+    assert "Task P: Task Alpha" in sr and "Task Q: Task Beta" in sr
+    assert "Task P: Task Alpha" in rc and "Task Q: Task Beta" in rc
+
+    # Negative suppressors must be zeroed out; margin normalization removes |m_RC| > |m_SR| scale bias
+    raw_sr = np.zeros((4, 32, 32), dtype=np.float64)
+    raw_rc = np.zeros((4, 32, 32), dtype=np.float64)
+    raw_sr[:, 28, 1] = 10.0  # Late label-mover head (L28) must be excluded from L10..20
+    raw_rc[:, 28, 1] = 10.0
+    raw_sr[:, 15, 3] = -5.0  # Shared negative suppressor must be clipped to 0
+    raw_rc[:, 15, 3] = -20.0
+    raw_sr[:, 14, 2] = 2.0   # Shared mid-layer head
+    raw_rc[:, 14, 2] = 4.0
+    raw_sr[:, 16, 4] = 3.0   # SR-only mid-layer head
+    raw_rc[:, 16, 4] = 0.0
+    raw_sr[:, 17, 5] = 0.0   # RC-only mid-layer head
+    raw_rc[:, 17, 5] = 6.0
+
+    sr_pn = compute_margin_normalized_positive_atp(raw_sr, margins=[2.0, 2.0, 2.0, 2.0])
+    rc_pn = compute_margin_normalized_positive_atp(raw_rc, margins=[4.0, 4.0, 4.0, 4.0])
+    assert sr_pn[15, 3] == 0.0 and rc_pn[15, 3] == 0.0
+    assert np.isclose(sr_pn[14, 2], 1.0) and np.isclose(rc_pn[14, 2], 1.0)
+
+    sets = select_midlayer_disjoint_head_sets(sr_pn, rc_pn, layer_min=10, layer_max=20, k=8)
+    s_set, sr_set, rc_set = set(sets["shared_mid"]), set(sets["sr_only_mid"]), set(sets["rc_only_mid"])
+    assert len(s_set) == 8 and len(sr_set) == 8 and len(rc_set) == 8
+    assert s_set.isdisjoint(sr_set) and s_set.isdisjoint(rc_set) and sr_set.isdisjoint(rc_set)
+    assert all(10 <= l <= 20 for l, _ in (s_set | sr_set | rc_set))
+    assert (14, 2) in s_set
+    assert (16, 4) in sr_set
+    assert (17, 5) in rc_set
+

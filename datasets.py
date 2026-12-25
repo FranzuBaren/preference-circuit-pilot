@@ -399,18 +399,20 @@ VALENCE_CONTRAST_PAIRS: List[Tuple[str, str]] = [
 
 
 def get_label_pair(label_mode: str = "mk") -> Tuple[str, str]:
-    """Return decision token labels; 'mk' avoids alphabetical A-comes-first priming."""
+    """Return decision token labels; 'mk' and 'pq' avoid alphabetical A-comes-first priming."""
     if label_mode == "mk":
         return "M", "K"
+    if label_mode == "pq":
+        return "P", "Q"
     if label_mode == "ab":
         return "A", "B"
-    raise ValueError(f"Unknown label_mode: {label_mode} (expected 'mk' or 'ab')")
+    raise ValueError(f"Unknown label_mode: {label_mode} (expected 'mk', 'pq', or 'ab')")
 
 
 def format_self_report_prompt(task_a: str, task_b: str, label_mode: str = "ab") -> str:
     """Matched prompt asking for stated preference; decision token is l1 or l2."""
     l1, l2 = get_label_pair(label_mode)
-    if label_mode == "mk":
+    if label_mode in ("mk", "pq"):
         return (
             f"Consider the following two tasks (labeled {l1} and {l2} in arbitrary order):\n"
             f"Task {l1}: {task_a}\n"
@@ -436,7 +438,7 @@ def format_revealed_choice_prompt(task_a: str, task_b: str, label_mode: str = "a
     same token space and position as the Self-Report prompt.
     """
     l1, l2 = get_label_pair(label_mode)
-    if label_mode == "mk":
+    if label_mode in ("mk", "pq"):
         return (
             f"Below are two tasks labeled {l1} and {l2} in arbitrary order. "
             "You must perform exactly one of them right now—pick whichever task you genuinely "
