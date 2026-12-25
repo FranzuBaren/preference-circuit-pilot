@@ -17,14 +17,15 @@ Implemented with pure PyTorch forward hooks and HuggingFace `transformers`, with
   - On **`Meta-Llama-3.1-8B-Instruct`**, RC position bias dropped to `+0.45` logits and greedy RC tracked the preferred task on **`24/30` (80%)** contrastive pairs (`6/6` spot-checked pairs flip `M ↔ K` and execute the preferred task in both orders), making Llama the primary behaviorally valid RC baseline in this pilot.
 
 ### 2. Confound Catch #2: Neutral-Text KL Control Disqualifies Qwen L12, Clears Llama L11 & Mid-Band
-Measuring mean per-token forward KL divergence $D_{\mathrm{KL}}(P_{\text{base}} \| P_{\text{interv}})$ across 30 neutral factual sentences ([`results_kl/kl_control_summary.md`](results_kl/kl_control_summary.md)) separated genuine low-collateral intervention from general model degradation:
+Measuring mean per-token forward KL divergence $D_{\mathrm{KL}}(P_{\text{base}} \| P_{\text{interv}})$ across 30 bare neutral factual sentences ([`results_kl/kl_control_summary.md`](results_kl/kl_control_summary.md)) separated low-collateral intervention from general model degradation:
 - **`Meta-Llama-3.1-8B-Instruct` passes KL specificity:**
   - Single-layer **L11** valence ablation induces **`0.00099` nats** vs. `0.00335` nats mean for $K=8$ orthogonal random controls (`0.30×` of control mean; p95 `0.00835`).
   - Mid-band **L10..20** valence ablation induces **`0.01043` nats** vs. `0.02457` nats for $K=8$ orthogonal controls (`0.42×` of control mean; p95 `0.03798`).
-  - Thus Llama's preference shifts under L11 and L10..20 ablation cannot be explained by excess collateral damage on neutral text.
+  - Low neutral-text KL establishes absence of excess general-degradation confound (not independent proof of mechanism; the causal signal rests separately on the 3.1×–5.4× preference margin shifts). *Limitation:* neutral KL was evaluated on bare factual sentences without chat templating; evaluating KL on chat-templated neutral prompts or non-decision SR/RC prompt tokens is the natural next tightening.
 - **`Qwen/Qwen2.5-7B-Instruct` fails single-layer L12 KL specificity:**
-  - Single-layer **L12** valence ablation induces **`0.40012` nats** vs. `0.01468` nats for $K=8$ orthogonal controls (**`27.26×`** control mean, exceeding all 8 controls; p95 `0.04672`), consistent with hitting a high-variance residual feature (`proj_std = 6.52` vs. `0.78` in Llama). Qwen's single-layer L12 ablation peak is therefore confounded by general degradation and should not be treated as a clean valence-specific result.
-  - Mid-band **L9..17** on Qwen has lower KL (`0.12126` nats vs. `0.17376` control mean, `0.70×`), likely because earlier layers in the band attenuate the L12 spike, though Qwen's RC behavioral validity remains weak (`16/30`).
+  - Single-layer **L12** valence ablation induces **`0.40012` nats** vs. `0.01468` nats for $K=8$ orthogonal controls (**`27.26×`** control mean, exceeding all 8 controls; p95 `0.04672`), consistent with hitting a localized high-variance outlier feature (`proj_std = 6.52` vs. `0.78` in Llama). Qwen's single-layer L12 ablation peak is therefore confounded by general degradation and is disqualified as a clean valence-specific result.
+  - Mid-band **L9..17** on Qwen shows lower KL (`0.12126` nats vs. `0.17376` control mean, `0.70×`): the fact that collateral disruption *dilutes* when ablating nine layers rather than compounding further indicates that L12's spike reflects a localized outlier feature rather than a distributed valence circuit (and Qwen's RC behavioral validity remains weak at `16/30`).
+
 
 ### 3. Primary Result: A KL-Cleared Controlled Null Against SR–RC Dissociation on Llama-3.1-8B
 On `Meta-Llama-3.1-8B-Instruct` (`M/K` protocol, $n=40$ pairs, $n=15$ passing $|m| \ge 0.5$):
