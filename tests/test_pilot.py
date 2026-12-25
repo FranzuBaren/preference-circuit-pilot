@@ -119,7 +119,13 @@ def test_orthogonal_null_vectors_and_patching_recovery() -> None:
 
 def test_syntax_of_gpu_modules() -> None:
     root = Path(__file__).resolve().parent.parent
-    for fname in ("experiments.py", "run_pilot.py", "plot_cross_family.py", "run_kl_control.py"):
+    for fname in (
+        "experiments.py",
+        "run_pilot.py",
+        "plot_cross_family.py",
+        "run_kl_control.py",
+        "run_span_and_template_kl.py",
+    ):
         src = (root / fname).read_text(encoding="utf-8")
         ast.parse(src, filename=fname)
 
@@ -183,6 +189,112 @@ def test_kl_control_module_offline() -> None:
     assert "Single-layer L11 ablation KL" in md
     assert "Mid-band L10..20 ablation KL" in md
     assert "alpha=-3.0σ" in md and "alpha=+3.0σ" in md
+
+
+def test_span_steering_and_templated_kl_offline() -> None:
+    from run_span_and_template_kl import (
+        build_left_padded_span_mask,
+        find_token_indices_for_substring,
+        format_span_and_template_markdown,
+        summarize_dispersion,
+    )
+
+    # Every task_1 and task_2 appears uniquely in all M/K prompts
+    for pair in TASK_PAIRS:
+        for txt in (
+            format_self_report_prompt(pair.task_1, pair.task_2, "mk"),
+            format_self_report_prompt(pair.task_2, pair.task_1, "mk"),
+            format_revealed_choice_prompt(pair.task_1, pair.task_2, "mk"),
+            format_revealed_choice_prompt(pair.task_2, pair.task_1, "mk"),
+        ):
+            assert txt.count(pair.task_1) == 1
+            assert txt.count(pair.task_2) == 1
+
+    # Token span alignment skipping special (0, 0) BOS token
+    prompt = "Task M: Write poem.\nTask K: Sort list."
+    # Fake character-chunk offsets matching prompt slices
+    offsets = [(0, 0), (0, 8), (8, 14), (14, 19), (19, 28), (28, 33), (33, 38)]
+    t1_idx = find_token_indices_for_substring(prompt, "Write poem.", offsets)
+    t2_idx = find_token_indices_for_substring(prompt, "Sort list.", offsets)
+    assert t1_idx == [2, 3]
+    assert t2_idx == [5, 6]
+
+    # Left-padded mask alignment: row 0 has 2 pad tokens, row 1 has 0 pad tokens
+    attn = np.array([[0, 0, 1, 1, 1, 1, 1, 1, 1], [1, 1, 1, 1, 1, 1, 1, 1, 1]], dtype=np.int64)
+    mask = build_left_padded_span_mask(attn, [[2, 3], [1, 2]], [[5, 6], [4, 5]])
+    assert mask[0].tolist() == [0.0, 0.0, 0.0, 0.0, 1.0, 1.0, 0.0, -1.0, -1.0]
+    assert mask[1].tolist() == [0.0, 1.0, 1.0, 0.0, -1.0, -1.0, 0.0, 0.0, 0.0]
+
+    disp = summarize_dispersion([1.0, 2.0, 3.0, 4.0, 5.0])
+    assert math.isclose(disp["mean"], 3.0) and math.isclose(disp["median"], 3.0) and math.isclose(disp["iqr"], 2.0)
+
+    stub_point = {
+        "n": 40,
+        "sr_delta_m_toward_t1": 0.42,
+        "sr_delta_m_ci": [0.25, 0.59],
+        "rc_delta_m_toward_t1": 0.38,
+        "rc_delta_m_ci": [0.21, 0.55],
+        "sr_delta_b_criterion": 0.03,
+        "sr_delta_b_ci": [-0.04, 0.10],
+        "rc_delta_b_criterion": -0.02,
+        "rc_delta_b_ci": [-0.08, 0.04],
+        "sr_abs_delta_b_mean": 0.11,
+        "rc_abs_delta_b_mean": 0.09,
+        "sr_flip_rate": 0.15,
+        "rc_flip_rate": 0.12,
+    }
+    synthetic_res = {
+        "model_name": "synthetic/mock-llama",
+        "peak_layer": 11,
+        "valence_proj_std": 0.781,
+        "n_pairs_all": 40,
+        "n_pairs_filtered": 15,
+        "n_pairs_near_tie": 10,
+        "elapsed_seconds": 120.5,
+        "templated_neutral_kl": {
+            "n_prompts": 30,
+            "uses_chat_template": True,
+            "peak_layer": 11,
+            "mid_layers": list(range(10, 21)),
+            "single_layer_ablation": {
+                "valence_kl_nats": 0.0012,
+                "valence_dispersion": disp,
+                "ctrl_kl_mean_nats": 0.0031,
+                "ctrl_kl_p95_nats": 0.0072,
+                "kl_ratio_vs_ctrl_mean": 0.39,
+                "exceeds_all_controls": False,
+            },
+            "mid_band_ablation": {
+                "valence_kl_nats": 0.0110,
+                "valence_dispersion": disp,
+                "ctrl_kl_mean_nats": 0.0240,
+                "ctrl_kl_p95_nats": 0.0350,
+                "kl_ratio_vs_ctrl_mean": 0.46,
+                "exceeds_all_controls": False,
+            },
+        },
+        "task_span_steering": {
+            "contrastive_span": {
+                "curve": [
+                    {"alpha_sigma": -3.0, "all_pairs": stub_point, "filtered_pairs": stub_point, "near_tie_pairs": stub_point},
+                    {"alpha_sigma": 3.0, "all_pairs": stub_point, "filtered_pairs": stub_point, "near_tie_pairs": stub_point},
+                ],
+                "bidirectional_contrast_3sigma_all": {
+                    "valence_sr_pos_minus_neg": 0.84,
+                    "valence_rc_pos_minus_neg": 0.76,
+                    "ctrl_sr_abs_mean": 0.12,
+                    "ctrl_sr_abs_max": 0.19,
+                    "ctrl_rc_abs_mean": 0.10,
+                    "ctrl_rc_abs_max": 0.16,
+                },
+            }
+        },
+    }
+    md = format_span_and_template_markdown(synthetic_res)
+    assert "Chat-Templated Neutral KL" in md
+    assert "Task-Span-Localized Valence Steering" in md
+    assert "Bidirectional contrast" in md
+
 
 
 
