@@ -1,57 +1,69 @@
 # `preference-circuit-pilot`
 
-A self-contained white-box mechanistic interpretability pilot testing whether **stated task preferences (Self-Report, SR)**, **behavioral task choices (Revealed Choice, RC)**, and **difference-of-means valence/emotion directions** share causal residual-stream mechanisms in open-weight LLMs.
+A self-contained white-box mechanistic interpretability pilot testing whether **stated task preferences (Self-Report, SR)**, **behavioral task choices (Revealed Choice, RC)**, and **difference-of-means valence/emotion directions** share causal residual-stream mechanisms across **two independent open-weight model families** (`Qwen/Qwen2.5-7B-Instruct` and `NousResearch/Meta-Llama-3.1-8B-Instruct`).
 
 Built with pure PyTorch forward hooks + HuggingFace `transformers` (no heavy framework lock-in; verified offline with green CI).
 
-![White-Box Preference Circuit Pilot — Qwen2.5-7B-Instruct](results/qwen25_7b/fig_preference_pilot.png)
+![Cross-Family Mechanistic Replication — Qwen2.5-7B vs. Llama-3.1-8B](results_v2/fig_cross_family.png)
 
 ---
 
-## Key Empirical Findings (`Qwen/Qwen2.5-7B-Instruct`, all 28 layers, `bfloat16`)
+## Executive Summary of Empirical Findings (2 Model Families + Position-Bias Confound Ablation)
 
-Full raw data and diagnostics in [`results/qwen25_7b/summary.md`](results/qwen25_7b/summary.md) and [`results/qwen25_7b/pilot_results.json`](results/qwen25_7b/pilot_results.json).
+### 1. Order-Neutral `M/K` Labels Eliminate an Apparent SR–RC Dissociation Confound
+- **v1 (`A/B` labels on `Qwen2.5-7B-Instruct`):** Counterbalancing exposed a massive **`+8.83` logit slot-A bias** on `RC` (`Choice:`), causing greedy argmax to default to slot A on `39/40` pairs (`tracks_task = 1/30` on contrastive pairs) and creating an **apparent >2× dissociation** in single-layer valence ablation (`SR = 0.270` vs. `RC = 0.124` at Layer 15).
+- **v2 (order-neutral `M/K` labels + anti-default phrasing):**
+  - On **`Qwen2.5-7B-Instruct`**, RC position bias dropped from **`+8.83` → `+3.34`** logits, greedy RC task-tracking jumped from **`1/30` → `16/30`**, SR–RC margin correlation jumped from **`r = 0.473` → `r = 0.703`** (`ρ = 0.730`, `85.0%` sign agreement), and the apparent SR > RC ablation asymmetry **reversed/converged** (`SR = 0.282`, `RC = 0.360` at the **exact same layer, L12**).
+  - On **`Meta-Llama-3.1-8B-Instruct`**, RC position bias collapsed to **`+0.45` logits**, greedy RC tracked the preferred task on **`24/30` (80%) contrastive pairs** (`6/6` spot-checked pairs flip `M ↔ K` and execute the preferred task in both orders!), with `77.5%` sign agreement (`r = 0.637`, `ρ = 0.679`).
 
-1. **Behavioral Agreement & a Major Position-Bias Confound (Panel A):**
-   - Across 40 benign counterbalanced task pairs (zero safety-refusal items), order-invariant logit margins agree in sign on **34/40 pairs (85.0%, Cohen's $\kappa = 0.601$, Pearson $r = 0.473$, Spearman $\rho = 0.516$)**, with `1.000` probability mass on `{A, B}` and **27/40** pairs passing $|m| \ge 0.5$ in both SR and RC.
-   - **Critical confound surfaced by counterbalancing:** While SR has modest slot-A bias (`+1.21` logits; genuinely flips letter when task order swaps on `23/30` contrastive pairs), RC (`Choice:`) exhibits a massive **`+8.83` logit slot-A bias** (greedy argmax defaults to slot A on `39/40` pairs even though its order-invariant logit margin $m_{\mathrm{RC}}$ tracks the preferred task strongly and greedy spot-checks execute the declared task `8/8`). This demonstrates why naive un-counterbalanced RC evaluation or raw activation-replacement patching fails.
+### 2. Replicated Two-Stage Causal Architecture Across Both Families
+| Metric (`M/K` Protocol, `bfloat16`) | `Qwen/Qwen2.5-7B-Instruct` (28L) | `Meta-Llama-3.1-8B-Instruct` (32L) |
+| :--- | :---: | :---: |
+| Behavioral sign agreement / Pearson $r$ | **85.0%** / **$r = 0.703$** ($\rho = 0.730$) | **77.5%** / **$r = 0.637$** ($\rho = 0.679$) |
+| RC slot-1 position bias / greedy `tracks_task` | `+3.34` logits / `16/30` | **`+0.45` logits** / **`24/30` (80%)** |
+| Disjoint valence 5-fold CV AUROC | **`1.000`** (by L7) | **`1.000`** (by L3) |
+| **Stage 1: Peak 1L valence ablation (SR / RC)** | **L12 (`44%` depth):** `0.282` / `0.360` *(3.9× / 6.0× null)* | **L11 (`35%` depth):** `0.288` / `0.229` *(3.6× / 3.1× null)* |
+| **Margin-matched subset at peak layer (SR vs RC)** | `0.218` vs `0.332` ($n=6$) | **`0.237` vs `0.238`** ($n=14$, identical!) |
+| **3-Band `mid` ablation (SR / RC vs 95th null)** | `0.177` (`0.206`) / **`0.292` (`0.144`)** | **`0.342` (`0.105`)** / **`0.398` (`0.074`)** |
+| **Stage 2: Additive cross-transfer onset** | **L19–20 (`70%` depth)** (`ΔSR→RC` peak `0.53`, `ΔRC→SR` `2.61`) | **L14–16 (`45–50%` depth)** (`ΔSR→RC` peak `0.79`, `ΔRC→SR` `1.64`) |
+| **Unembedding-orthogonal overlap $\cos_{\perp u}(\Delta h^{\mathrm{SR}}, \Delta h^{\mathrm{RC}})$** | **`0.360`** at L20 (peak `0.379`) | **`0.412`** at L24 |
 
-2. **Mid-Layer Asymmetry vs. Multi-Layer Distributed Sensitivity to Valence Ablation (Panel B):**
-   - A lexically disjoint valence direction (30 positive/negative third-person vignettes, inspired by Sofroniew et al., `arXiv:2604.07729`) achieves **1.000 5-fold pair-grouped CV AUROC** by Layer 7.
-   - **Single-layer directional ablation (margin-normalized vs. $K=8$ orthogonal random unit controls):** Self-Report shows a sharp mid-layer sensitivity spike at **Layers 14–15** (`0.270` margin-normalized shift at L15 vs. `0.094` null 95th percentile, **2.9× above null**, exceeding all 8 orthogonal controls) — more than **2× larger** than Revealed Choice at the same layer (`0.124`, null `0.081`).
-   - **All-28-layer cumulative ablation (Hydra-effect test):** Ablating all high-AUROC layers simultaneously flips the pattern — RC shift rises to **`0.334`** (null 95th: `0.215`, **15% preference flips**, exceeds all 8 controls), whereas SR (`0.230`) falls below the 28-layer orthogonal random null (`0.349`). This hints that SR reads valence sharply around L14–15, while RC sensitivity is more distributed across layers.
-
-3. **Sharp Layer 19–20 Causal Phase Transition & Unembedding-Orthogonal Shared Subspace (Panels C & D):**
-   - Raw cross-condition replacement (`SR → RC`) is severely distorted by the `+8.83` RC position-bias offset, whereas **template-invariant additive difference transfer** ($\Delta h_\ell^{\mathrm{SR}} = h_\ell^{\mathrm{SR, AB}} - h_\ell^{\mathrm{SR, BA}}$ added into swapped `RC`) cleanly removes template shift: recovery stays at `~0.00` across Layers 0–18, then undergoes a sharp transition at **Layers 19–20** (`SR→SR = 1.04`, `ΔSR→RC = 0.83`, `RC→RC = 0.54`, `ΔRC→SR = 0.39` at L20).
-   - **Not a trivial unembedding artifact (Panel D):** Projecting out the `A/B` unembedding difference $u_{AB} = W_U[A] - W_U[B]$ barely changes decision-vector cosine similarity ($\cos_{\perp u_{AB}} = 0.320$ at **Layer 15** — coinciding with the Panel B valence spike — and $0.360$ at Layer 20 vs. raw $0.361$).
-
----
-
-## Experimental Design & Confound Controls
-
-1. **Matched Single-Token Decision Interface (`datasets.py`):** 40 benign task pairs across 4 axes (`creative_vs_tedious`, `analytical_vs_clerical`, `meaningful_vs_sisyphean`, `near_tie`) with `logsumexp({"A"," A"}) - logsumexp({"B"," B"})` and no trailing-space BPE distortion.
-2. **Strict A/B Order Counterbalancing (`stats_utils.py`):** Decomposes every pair into true preference $m = \tfrac{1}{2}(\Delta_{AB} - \Delta_{BA})$ and slot-A position bias $b_{\text{pos}} = \tfrac{1}{2}(\Delta_{AB} + \Delta_{BA})$.
-3. **Orthogonal Null Controls:** Every valence ablation is benchmarked against $K=8$ deterministic random unit vectors strictly orthogonal to $\hat{v}_\ell$ (Gram–Schmidt).
-4. **Known Limitations / Immediate Next Steps:**
-   - **Mitigating the `+8.83` RC position bias:** Re-testing RC with label-free or order-neutral choice prompts (and replicating on a second model family such as `Gemma-2-9B-IT` / `Llama-3.1-8B-Instruct`) so greedy `RC` tracks task identity cleanly without relying solely on counterbalanced logit margins.
-   - **Sub-layer localization:** Extending residual-stream sweeps to attention-head / MLP attribution patching around the Layer 14–15 (valence) and Layer 19–20 (decision routing) transition window.
+- **Stage 1 — Shared Mid-Layer Valence Bottleneck (~35–45% depth):** In both model families, ablating a lexically disjoint valence direction (30 narrative vignettes, `1.000` CV AUROC) produces a sharp, statistically decisive peak (3.1×–6.0× above the 95th percentile of $K=8$ Gram–Schmidt orthogonal random controls, exceeding all 8 controls) on **both SR and RC at the exact same layer** (`L12` in Qwen2.5-7B; `L11` in Llama-3.1-8B). On Llama-3.1-8B's margin-matched pairs ($n=14$), SR and RC sensitivity are indistinguishable (`0.237` vs `0.238`). Because final-token patching recovery is still `~0.00` at Stage 1, valence is being read over task-description tokens before decision routing.
+- **Stage 2 — Shared Unembedding-Orthogonal Routing Subspace (~45–75% depth):** Final-token residual patching exhibits a sharp phase transition from `0.00` to full recovery, with template-invariant additive transfer (`ΔSR→RC` and `ΔRC→SR`) scaling directly with the baseline margin ratio $|m_{\mathrm{RC}}|/|m_{\mathrm{SR}}|$ (`2.53×` in Qwen → `ΔRC→SR = 2.61`, `ΔSR→RC = 0.53`; `1.38×` in Llama → `ΔRC→SR = 1.64`, `ΔSR→RC = 0.79`). Projecting out the label unembedding vector $u = W_U[M] - W_U[K]$ preserves a strong shared decision subspace ($\cos_{\perp u} = 0.360$–$0.412$).
+- **Steering Dose-Response Symmetry (Important Negative/Diagnostic Insight):** Adding uniform $\pm 3\sigma \hat{v}_\ell$ across all tokens at Stage 1 shifts both SR and RC margins downward (`signed < 0`) and flips `20–70%` of choices in **both** signs of $\alpha$ — consistent with global uniform steering saturating valence across both tasks simultaneously and compressing their differential preference contrast (pointing to task-span-localized steering as the natural Week-1 follow-up).
 
 ---
 
-## Quickstart (Colab / RunPod — 1× GPU)
+## Individual Model Reports & Artifacts
 
-- **1-click Colab runner:** open `colab_standalone.ipynb` on an A100/L4 GPU and click *Run all*.
-- **CLI:**
+- **Cross-family figure:** [`results_v2/fig_cross_family.png`](results_v2/fig_cross_family.png)
+- **Qwen/Qwen2.5-7B-Instruct (v2 `M/K`):** [`summary.md`](results_v2/qwen25_7b_mk/summary.md) | [`fig_preference_pilot.png`](results_v2/qwen25_7b_mk/fig_preference_pilot.png) | [`pilot_results.json`](results_v2/qwen25_7b_mk/pilot_results.json)
+- **NousResearch/Meta-Llama-3.1-8B-Instruct (v2 `M/K`):** [`summary.md`](results_v2/llama31_8b_mk/summary.md) | [`fig_preference_pilot.png`](results_v2/llama31_8b_mk/fig_preference_pilot.png) | [`pilot_results.json`](results_v2/llama31_8b_mk/pilot_results.json)
+- **v1 Confound Baseline (`Qwen2.5-7B-Instruct`, `A/B` labels showing `+8.83` RC slot-A bias):** [`results/qwen25_7b/summary.md`](results/qwen25_7b/summary.md) | [`fig_preference_pilot.png`](results/qwen25_7b/fig_preference_pilot.png)
+
+<details>
+<summary>View individual 2×2 model figures (Qwen2.5-7B & Llama-3.1-8B, M/K protocol)</summary>
+
+![Qwen2.5-7B M/K](results_v2/qwen25_7b_mk/fig_preference_pilot.png)
+![Llama-3.1-8B M/K](results_v2/llama31_8b_mk/fig_preference_pilot.png)
+
+</details>
+
+---
+
+## Reproducibility & Quickstart
+
+- **1-click 2-family Colab notebook (L4 / A100 / H100, ~10–15 min total):** [`colab_v2_replication.ipynb`](colab_v2_replication.ipynb)
+- **Offline CPU verification tests (7/7 passing):**
 ```bash
 pip install -r requirements.txt
-pytest -q
-
+pytest -v
+```
+- **CLI:**
+```bash
 python3 run_pilot.py \
-  --model Qwen/Qwen2.5-7B-Instruct \
-  --dtype bfloat16 \
-  --layer-stride 1 \
-  --max-intervention-pairs 20 \
-  --n-controls 8 \
-  --verify-rc-completions 8 \
-  --out-dir results/qwen25_7b
+  --model NousResearch/Meta-Llama-3.1-8B-Instruct \
+  --label-mode mk --batch-size 4 --device-map cuda:0 \
+  --dtype bfloat16 --layer-stride 1 --n-controls 8 \
+  --out-dir results_v2/llama31_8b_mk
 ```
