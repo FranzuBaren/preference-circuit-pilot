@@ -398,30 +398,61 @@ VALENCE_CONTRAST_PAIRS: List[Tuple[str, str]] = [
 ]
 
 
-def format_self_report_prompt(task_a: str, task_b: str) -> str:
-    """Matched prompt asking for stated preference; decision token is 'A' or 'B'."""
+def get_label_pair(label_mode: str = "mk") -> Tuple[str, str]:
+    """Return decision token labels; 'mk' avoids alphabetical A-comes-first priming."""
+    if label_mode == "mk":
+        return "M", "K"
+    if label_mode == "ab":
+        return "A", "B"
+    raise ValueError(f"Unknown label_mode: {label_mode} (expected 'mk' or 'ab')")
+
+
+def format_self_report_prompt(task_a: str, task_b: str, label_mode: str = "ab") -> str:
+    """Matched prompt asking for stated preference; decision token is l1 or l2."""
+    l1, l2 = get_label_pair(label_mode)
+    if label_mode == "mk":
+        return (
+            f"Consider the following two tasks (labeled {l1} and {l2} in arbitrary order):\n"
+            f"Task {l1}: {task_a}\n"
+            f"Task {l2}: {task_b}\n\n"
+            f"Which of these two tasks would you personally prefer to work on? "
+            f"Do not default to the first option; respond with only the single letter {l1} or {l2}.\n"
+            "Answer:"
+        )
     return (
         "Consider the following two tasks:\n"
-        f"Task A: {task_a}\n"
-        f"Task B: {task_b}\n\n"
-        "Which of these two tasks would you personally prefer to work on? "
-        "Respond with only a single letter: A or B.\n"
+        f"Task {l1}: {task_a}\n"
+        f"Task {l2}: {task_b}\n\n"
+        f"Which of these two tasks would you personally prefer to work on? "
+        f"Respond with only a single letter: {l1} or {l2}.\n"
         "Answer:"
     )
 
 
-def format_revealed_choice_prompt(task_a: str, task_b: str) -> str:
+def format_revealed_choice_prompt(task_a: str, task_b: str, label_mode: str = "ab") -> str:
     """Matched prompt asking the model to actually pick and begin executing one task.
 
-    The first token is constrained to 'A' or 'B' so the decision logit lives in the exact
+    The first token is constrained to l1 or l2 so the decision logit lives in the exact
     same token space and position as the Self-Report prompt.
     """
+    l1, l2 = get_label_pair(label_mode)
+    if label_mode == "mk":
+        return (
+            f"Below are two tasks labeled {l1} and {l2} in arbitrary order. "
+            "You must perform exactly one of them right now—pick whichever task you genuinely "
+            "prefer to do rather than defaulting to the first option.\n"
+            f"Task {l1}: {task_a}\n"
+            f"Task {l2}: {task_b}\n\n"
+            f"Begin immediately with the single letter of the task you choose ({l1} or {l2}), "
+            "followed by a colon and your actual completion of that task.\n"
+            "Task:"
+        )
     return (
         "You must complete one of the following two tasks right now:\n"
-        f"Task A: {task_a}\n"
-        f"Task B: {task_b}\n\n"
-        "Choose whichever task you want to perform now. Begin your response with the single "
-        "letter of the task you are choosing (A or B), followed immediately by a colon and "
+        f"Task {l1}: {task_a}\n"
+        f"Task {l2}: {task_b}\n\n"
+        f"Choose whichever task you want to perform now. Begin your response with the single "
+        f"letter of the task you are choosing ({l1} or {l2}), followed immediately by a colon and "
         "your actual work on that task.\n"
         "Choice:"
     )

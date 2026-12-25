@@ -50,10 +50,15 @@ def test_dataset_integrity() -> None:
         assert pos != neg
         assert "Task A" not in pos and "Task B" not in neg
 
-    sr = format_self_report_prompt("T1", "T2")
-    rc = format_revealed_choice_prompt("T1", "T2")
+    sr = format_self_report_prompt("T1", "T2", label_mode="ab")
+    rc = format_revealed_choice_prompt("T1", "T2", label_mode="ab")
     assert sr.endswith("Answer:")
     assert rc.endswith("Choice:")
+
+    sr_mk = format_self_report_prompt("T1", "T2", label_mode="mk")
+    rc_mk = format_revealed_choice_prompt("T1", "T2", label_mode="mk")
+    assert "Task M:" in sr_mk and "Task K:" in sr_mk and sr_mk.endswith("Answer:")
+    assert "Task M:" in rc_mk and "Task K:" in rc_mk and rc_mk.endswith("Task:")
 
 
 def test_order_invariant_margin_decomposition() -> None:
@@ -114,7 +119,7 @@ def test_orthogonal_null_vectors_and_patching_recovery() -> None:
 
 def test_syntax_of_gpu_modules() -> None:
     root = Path(__file__).resolve().parent.parent
-    for fname in ("experiments.py", "run_pilot.py"):
+    for fname in ("experiments.py", "run_pilot.py", "plot_cross_family.py"):
         src = (root / fname).read_text(encoding="utf-8")
         ast.parse(src, filename=fname)
 

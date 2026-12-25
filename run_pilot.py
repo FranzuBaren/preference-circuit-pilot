@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""CLI entrypoint for the white-box Self-Report vs. Revealed-Choice circuit pilot."""
+"""CLI entrypoint for the white-box Self-Report vs. Revealed-Choice circuit pilot (v2)."""
 
 from __future__ import annotations
 
@@ -16,7 +16,7 @@ from plot_results import generate_markdown_summary, generate_pilot_figure
 
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(
-        description="Run white-box preference circuit pilot (baseline, valence ablation, patching)."
+        description="Run white-box preference circuit pilot v2 (batched, M/K de-biased, 3-band + steering)."
     )
     parser.add_argument(
         "--model",
@@ -32,6 +32,19 @@ def parse_args() -> argparse.Namespace:
     )
     parser.add_argument("--device-map", type=str, default="auto")
     parser.add_argument(
+        "--label-mode",
+        type=str,
+        default="mk",
+        choices=["mk", "ab"],
+        help="Decision token labels: 'mk' (order-neutral, de-biased) or 'ab' (legacy).",
+    )
+    parser.add_argument(
+        "--batch-size",
+        type=int,
+        default=16,
+        help="Left-padded batch size for forward passes (16 recommended on A100/L4/H100).",
+    )
+    parser.add_argument(
         "--no-chat-template",
         action="store_true",
         help="Disable chat template wrapping (use raw completion prompts).",
@@ -46,7 +59,7 @@ def parse_args() -> argparse.Namespace:
         "--max-intervention-pairs",
         type=int,
         default=20,
-        help="Cap on consistent pairs used in ablation & patching sweeps (keeps runtime <15m).",
+        help="Cap on consistent pairs used in ablation, steering, and patching sweeps.",
     )
     parser.add_argument(
         "--margin-threshold",
@@ -57,27 +70,27 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument(
         "--layer-stride",
         type=int,
-        default=2,
-        help="Evaluate every k-th layer in ablation/patching sweeps (1 = all layers, 2 = fast).",
+        default=1,
+        help="Evaluate every k-th layer (1 = all layers, fast with batching!).",
     )
     parser.add_argument(
         "--n-controls",
         type=int,
         default=8,
-        help="Number of orthogonal random unit vectors per layer for ablation null band.",
+        help="Number of orthogonal random unit vectors per layer/band for ablation null.",
     )
     parser.add_argument(
         "--ablation-positions",
         type=str,
         default="all",
         choices=["all", "last"],
-        help="Apply directional ablation at all token positions or final decision token only.",
+        help="Apply directional ablation/steering at all positions or final token only.",
     )
     parser.add_argument(
         "--verify-rc-completions",
         type=int,
-        default=5,
-        help="Number of RC prompts to spot-check with greedy generation.",
+        default=6,
+        help="Number of RC pairs to spot-check in BOTH orders (AB & BA) with greedy generation.",
     )
     parser.add_argument(
         "--out-dir",
@@ -93,17 +106,22 @@ def main() -> None:
     t0 = time.time()
     args.out_dir.mkdir(parents=True, exist_ok=True)
 
-    print(f"[1/5] Loading model: {args.model} ({args.dtype})...")
+    print(f"[1/7] Loading model: {args.model} ({args.dtype}, label_mode={args.label_mode}, batch={args.batch_size})...")
     runner = WhiteBoxPilotRunner(
         model_name=args.model,
         dtype=args.dtype,
         device_map=args.device_map,
         use_chat_template=not args.no_chat_template,
+        label_mode=args.label_mode,
+        batch_size=args.batch_size,
     )
-    print(f"      Loaded {runner.num_layers} layers; A={runner.tokens_a}, B={runner.tokens_b}")
+    print(
+        f"      Loaded {runner.num_layers} layers; "
+        f"{runner.label_1}={runner.tokens_1}, {runner.label_2}={runner.tokens_2}"
+    )
 
     pairs = TASK_PAIRS[: args.max_pairs]
-    print(f"[2/5] Running counterbalanced behavioral baseline on {len(pairs)} pairs...")
+    print(f"[2/7] Running counterbalanced behavioral baseline on {len(pairs)} pairs...")
     beh_results, beh_summary = runner.run_behavioral_baseline(
         pairs=pairs,
         margin_threshold=args.margin_threshold,
@@ -111,25 +129,26 @@ def main() -> None:
     )
     print(
         f"      Agreement={beh_summary['agreement_rate']*100:.1f}%, "
-        f"Pearson r={beh_summary['pearson_r']:.3f}, "
-        f"passing filter={beh_summary['n_passing_filter']}/{len(pairs)}"
+        f"r={beh_summary['pearson_r']:.3f}, "
+        f"pos_bias(SR={beh_summary['mean_sr_pos_bias']:+.2f}, RC={beh_summary['mean_rc_pos_bias']:+.2f}), "
+        f"tracks_task(SR={beh_summary['sr_tracks_task_contrastive']}/{beh_summary['n_contrastive']}, "
+        f"RC={beh_summary['rc_tracks_task_contrastive']}/{beh_summary['n_contrastive']}), "
+        f"passing={beh_summary['n_passing_filter']}/{len(pairs)}"
     )
 
     baseline_map = {r.pair_id: r for r in beh_results}
     passing_ids = [r.pair_id for r in beh_results if r.passes_filter]
     if len(passing_ids) < 6:
-        # Fallback: take top consistent-sign pairs ranked by min(|sr_margin|, |rc_margin|)
         consistent = [r for r in beh_results if r.consistent_sign]
         consistent.sort(key=lambda r: min(abs(r.sr_margin), abs(r.rc_margin)), reverse=True)
         passing_ids = [r.pair_id for r in consistent[: args.max_intervention_pairs]]
         print(f"      [Note] Fewer than 6 passed threshold; using top {len(passing_ids)} consistent pairs.")
     else:
         passing_ids = passing_ids[: args.max_intervention_pairs]
-
     selected_pairs = [p for p in pairs if p.pair_id in set(passing_ids)]
 
-    print("[3/5] Extracting disjoint valence directions + 5-fold CV AUROC...")
-    valence_dirs, cv_aurocs = runner.extract_valence_directions()
+    print("[3/7] Extracting disjoint valence directions + 5-fold CV AUROC...")
+    valence_dirs, cv_aurocs, proj_stds = runner.extract_valence_directions()
     best_l = max(range(len(cv_aurocs)), key=lambda i: cv_aurocs[i])
     print(f"      Peak valence 5-fold CV AUROC = {cv_aurocs[best_l]:.3f} at layer {best_l}")
 
@@ -138,7 +157,7 @@ def main() -> None:
         layer_indices.append(runner.num_layers - 1)
 
     print(
-        f"[4/6] Running single-layer directional ablation sweep ({len(layer_indices)} layers, "
+        f"[4/7] Running batched single-layer directional ablation ({len(layer_indices)} layers, "
         f"{len(selected_pairs)} pairs, K={args.n_controls} orthogonal controls)..."
     )
     ablation_sweep = runner.run_ablation_sweep(
@@ -150,18 +169,28 @@ def main() -> None:
         ablation_positions=args.ablation_positions,
     )
 
-    print("[5/6] Running multi-layer cumulative valence ablation (Hydra-effect test)...")
-    multilayer_ablation = runner.run_multilayer_ablation(
+    print("[5/7] Running 3-band targeted multi-layer ablation (Early / Mid / Late)...")
+    band_ablation = runner.run_band_ablation(
         selected_pairs=selected_pairs,
         baseline_map=baseline_map,
         valence_dirs=valence_dirs,
-        cv_aurocs=cv_aurocs,
         n_random_controls=args.n_controls,
         ablation_positions=args.ablation_positions,
     )
 
+    peak_sr_layer = max(ablation_sweep, key=lambda r: r["valence"]["sr_norm_shift_mean"])["layer"]
+    print(f"[6/7] Running scale-normalized steering dose-response at peak layer {peak_sr_layer}...")
+    steering_dose = runner.run_steering_dose_response(
+        selected_pairs=selected_pairs,
+        baseline_map=baseline_map,
+        valence_dirs=valence_dirs,
+        proj_stds=proj_stds,
+        layer_idx=peak_sr_layer,
+        positions=args.ablation_positions,
+    )
+
     print(
-        f"[6/6] Running within-, cross-, and additive-diff residual patching "
+        f"[7/7] Running batched within-, cross-, and additive-diff residual patching "
         f"({len(layer_indices)} layers, {len(selected_pairs)} pairs)..."
     )
     patching_sweep = runner.run_patching_sweep(
@@ -175,6 +204,8 @@ def main() -> None:
         "config": {
             "model_name": args.model,
             "dtype": args.dtype,
+            "label_mode": args.label_mode,
+            "batch_size": args.batch_size,
             "use_chat_template": not args.no_chat_template,
             "num_layers": runner.num_layers,
             "max_pairs": len(pairs),
@@ -189,8 +220,10 @@ def main() -> None:
         "behavioral_summary": beh_summary,
         "behavioral_pairs": [asdict(r) for r in beh_results],
         "valence_cv_aurocs": cv_aurocs,
+        "valence_proj_stds": proj_stds,
         "ablation_sweep": ablation_sweep,
-        "multilayer_ablation": multilayer_ablation,
+        "band_ablation": band_ablation,
+        "steering_dose_response": steering_dose,
         "patching_sweep": patching_sweep,
     }
 

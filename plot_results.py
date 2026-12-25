@@ -247,27 +247,57 @@ def generate_markdown_summary(data: Dict[str, Any], out_path: Path) -> None:
     lines = [
         f"# Preference Circuit Pilot Summary — `{cfg['model_name']}`",
         "",
-        "## 1. Behavioral Baseline (Counterbalanced A/B)",
-        f"- **Pairs evaluated:** {bsum['n_pairs']} ({bsum['n_passing_filter']} passed consistency filter $|m| \\ge {bsum['margin_threshold']}$)",
+        "## 1. Behavioral Baseline (Counterbalanced)",
+        f"- **Label mode:** `{cfg.get('label_mode', 'ab')}` | **Pairs evaluated:** {bsum['n_pairs']} ({bsum['n_passing_filter']} passed consistency filter $|m| \\ge {bsum['margin_threshold']}$)",
         f"- **Sign agreement (SR vs RC):** {bsum['n_consistent_sign']}/{bsum['n_pairs']} ({bsum['agreement_rate']*100:.1f}%), Cohen's $\\kappa = {bsum['cohens_kappa']:.3f}$",
         f"- **Margin correlation:** Pearson $r = {bsum['pearson_r']:.3f}$, Spearman $\\rho = {bsum['spearman_rho']:.3f}$",
         f"- **Mean $|m|$ (margin symmetry check):** SR = `{bsum['mean_abs_sr_margin']:.3f}` logits vs. RC = `{bsum['mean_abs_rc_margin']:.3f}` logits",
-        f"- **Mean position bias (slot A):** SR = `{bsum['mean_sr_pos_bias']:+.3f}`, RC = `{bsum['mean_rc_pos_bias']:+.3f}`",
-        f"- **Decision token probability mass $P(A)+P(B)$:** SR = `{bsum['mean_sr_ab_prob_mass']:.3f}`, RC = `{bsum['mean_rc_ab_prob_mass']:.3f}`",
-        "",
-        "## 2. Disjoint Valence Direction Validation",
-        f"- **Peak 5-fold CV AUROC:** `{best_auroc:.3f}` at **layer {best_auroc_layer}**",
-        "",
-        "## 3. Directional Ablation (Valence vs. Orthogonal Random Null)",
-        f"- **Peak single-layer SR normalized shift:** `{peak_sr_abl['valence']['sr_norm_shift_mean']:.3f}` at layer **{peak_sr_abl['layer']}** "
-        f"(null 95th pct: `{peak_sr_abl['control_summary']['sr_norm_p95']:.3f}`, "
-        f"SR flip rate: `{peak_sr_abl['valence']['sr_flip_rate']*100:.1f}%`, "
-        f"exceeds all {peak_sr_abl['control_summary']['n_controls']} controls: `{peak_sr_abl['control_summary']['sr_exceeds_all_controls']}`)",
-        f"- **Peak single-layer RC normalized shift:** `{peak_rc_abl['valence']['rc_norm_shift_mean']:.3f}` at layer **{peak_rc_abl['layer']}** "
-        f"(null 95th pct: `{peak_rc_abl['control_summary']['rc_norm_p95']:.3f}`, "
-        f"RC flip rate: `{peak_rc_abl['valence']['rc_flip_rate']*100:.1f}%`, "
-        f"exceeds all {peak_rc_abl['control_summary']['n_controls']} controls: `{peak_rc_abl['control_summary']['rc_exceeds_all_controls']}`)",
+        f"- **Mean position bias (slot 1):** SR = `{bsum['mean_sr_pos_bias']:+.3f}`, RC = `{bsum['mean_rc_pos_bias']:+.3f}`",
+        f"- **Decision token probability mass:** SR = `{bsum['mean_sr_ab_prob_mass']:.3f}`, RC = `{bsum['mean_rc_ab_prob_mass']:.3f}`",
     ]
+    if "rc_tracks_task_contrastive" in bsum:
+        lines.append(
+            f"- **Greedy argmax tracks task across A/B swap (contrastive pairs):** "
+            f"SR = `{bsum['sr_tracks_task_contrastive']}/{bsum['n_contrastive']}`, "
+            f"RC = `{bsum['rc_tracks_task_contrastive']}/{bsum['n_contrastive']}`"
+        )
+
+    lines.extend(
+        [
+            "",
+            "## 2. Disjoint Valence Direction Validation",
+            f"- **Peak 5-fold CV AUROC:** `{best_auroc:.3f}` at **layer {best_auroc_layer}**",
+            "",
+            "## 3. Directional Ablation (Valence vs. Orthogonal Random Null)",
+            f"- **Peak single-layer SR normalized shift:** `{peak_sr_abl['valence']['sr_norm_shift_mean']:.3f}` at layer **{peak_sr_abl['layer']}** "
+            f"(null 95th pct: `{peak_sr_abl['control_summary']['sr_norm_p95']:.3f}`, "
+            f"SR flip rate: `{peak_sr_abl['valence']['sr_flip_rate']*100:.1f}%`, "
+            f"exceeds all {peak_sr_abl['control_summary']['n_controls']} controls: `{peak_sr_abl['control_summary']['sr_exceeds_all_controls']}`)",
+            f"- **Peak single-layer RC normalized shift:** `{peak_rc_abl['valence']['rc_norm_shift_mean']:.3f}` at layer **{peak_rc_abl['layer']}** "
+            f"(null 95th pct: `{peak_rc_abl['control_summary']['rc_norm_p95']:.3f}`, "
+            f"RC flip rate: `{peak_rc_abl['valence']['rc_flip_rate']*100:.1f}%`, "
+            f"exceeds all {peak_rc_abl['control_summary']['n_controls']} controls: `{peak_rc_abl['control_summary']['rc_exceeds_all_controls']}`)",
+        ]
+    )
+
+    if "mm_sr_norm_shift_mean" in peak_sr_abl["valence"] and peak_sr_abl["valence"].get("n_margin_matched", 0) > 0:
+        lines.append(
+            f"- **Margin-matched subset at SR peak L{peak_sr_abl['layer']} (n={peak_sr_abl['valence']['n_margin_matched']}):** "
+            f"SR norm shift = `{peak_sr_abl['valence']['mm_sr_norm_shift_mean']:.3f}` vs. "
+            f"RC norm shift = `{peak_sr_abl['valence']['mm_rc_norm_shift_mean']:.3f}`"
+        )
+
+    bands = data.get("band_ablation")
+    if bands:
+        for bname in ("early", "mid", "late"):
+            if bname not in bands:
+                continue
+            b = bands[bname]
+            lines.append(
+                f"- **3-Band `{bname}` ablation ({b['n_target_layers']} layers `{b['target_layers'][0]}..{b['target_layers'][-1]}`):** "
+                f"SR norm = `{b['valence']['sr_norm_shift_mean']:.3f}` (null 95th: `{b['control_summary']['sr_norm_p95']:.3f}`, flip `{b['valence']['sr_flip_rate']*100:.1f}%`, >all: `{b['control_summary']['sr_exceeds_all_controls']}`); "
+                f"RC norm = `{b['valence']['rc_norm_shift_mean']:.3f}` (null 95th: `{b['control_summary']['rc_norm_p95']:.3f}`, flip `{b['valence']['rc_flip_rate']*100:.1f}%`, >all: `{b['control_summary']['rc_exceeds_all_controls']}`)"
+            )
 
     mla = data.get("multilayer_ablation")
     if mla:
@@ -278,6 +308,22 @@ def generate_markdown_summary(data: Dict[str, Any], out_path: Path) -> None:
                 f"RC norm shift = `{mla['valence']['rc_norm_shift_mean']:.3f}` (null 95th: `{mla['control_summary']['rc_norm_p95']:.3f}`, flip `{mla['valence']['rc_flip_rate']*100:.1f}%`, exceeds all: `{mla['control_summary']['rc_exceeds_all_controls']}`)",
             ]
         )
+
+    steer = data.get("steering_dose_response")
+    if steer:
+        lines.extend(
+            [
+                "",
+                f"## 3b. Scale-Normalized Valence Steering Dose-Response (Layer {steer['layer']}, $\\sigma={steer['valence_proj_std']:.2f}$)",
+            ]
+        )
+        for pt in steer["curve"]:
+            m = pt["metrics"]
+            lines.append(
+                f"- `$\\alpha={pt['alpha_sigma']:+.1f}\\sigma$`: "
+                f"SR norm=`{m['sr_norm_shift_mean']:.3f}` (signed `{m['sr_signed_shift_mean']:+.2f}`, flip `{m['sr_flip_rate']*100:.1f}%`) | "
+                f"RC norm=`{m['rc_norm_shift_mean']:.3f}` (signed `{m['rc_signed_shift_mean']:+.2f}`, flip `{m['rc_flip_rate']*100:.1f}%`)"
+            )
 
     lines.extend(
         [
@@ -313,8 +359,17 @@ def generate_markdown_summary(data: Dict[str, Any], out_path: Path) -> None:
     if bsum.get("rc_completion_spot_checks"):
         lines.extend(["", "## 6. Revealed-Choice Greedy Continuation Spot-Checks"])
         for ck in bsum["rc_completion_spot_checks"]:
-            snippet = ck["generated_prefix"].replace("\n", " ")[:120]
-            lines.append(f"- `{ck['pair_id']}` (logit diff `{ck['rc_delta_ab']}`): `{snippet}`")
+            if "gen_ab" in ck:
+                s_ab = ck["gen_ab"].replace("\n", " ")[:90]
+                s_ba = ck["gen_ba"].replace("\n", " ")[:90]
+                lines.append(
+                    f"- `{ck['pair_id']}` (tracks_task=`{ck['rc_tracks_task']}`, "
+                    f"AB `{ck['rc_delta_ab']}` / BA `{ck['rc_delta_ba']}`): "
+                    f"AB→`{s_ab}` | BA→`{s_ba}`"
+                )
+            else:
+                snippet = ck["generated_prefix"].replace("\n", " ")[:120]
+                lines.append(f"- `{ck['pair_id']}` (logit diff `{ck['rc_delta_ab']}`): `{snippet}`")
 
     out_path.parent.mkdir(parents=True, exist_ok=True)
     out_path.write_text("\n".join(lines) + "\n", encoding="utf-8")
