@@ -125,6 +125,7 @@ def test_syntax_of_gpu_modules() -> None:
         "plot_cross_family.py",
         "run_kl_control.py",
         "run_span_and_template_kl.py",
+        "run_component_localization.py",
     ):
         src = (root / fname).read_text(encoding="utf-8")
         ast.parse(src, filename=fname)
@@ -294,6 +295,100 @@ def test_span_steering_and_templated_kl_offline() -> None:
     assert "Chat-Templated Neutral KL" in md
     assert "Task-Span-Localized Valence Steering" in md
     assert "Bidirectional contrast" in md
+
+
+def test_component_localization_offline() -> None:
+    from run_component_localization import (
+        format_component_markdown,
+        jaccard_topk,
+        sample_layer_matched_random_heads,
+        select_disjoint_head_sets,
+    )
+
+    a = np.zeros((4, 8))
+    b = np.zeros((4, 8))
+    a[1, 2] = 5.0
+    a[2, 3] = 4.0
+    a[0, 1] = 3.0
+    b[1, 2] = 6.0
+    b[2, 3] = 4.5
+    b[3, 7] = 3.5
+
+    jacc, inter, exp_j = jaccard_topk(a, b, k=3)
+    assert inter == 2 and math.isclose(jacc, 0.5) and exp_j < 0.2
+
+    sets = select_disjoint_head_sets(a, b, k=2)
+    assert len(sets["shared"]) == 2
+    assert len(sets["sr_specific"]) == 2
+    assert len(sets["rc_specific"]) == 2
+    # Strict disjointness across all three sets
+    s_sh, s_sr, s_rc = set(sets["shared"]), set(sets["sr_specific"]), set(sets["rc_specific"])
+    assert (1, 2) in s_sh and (2, 3) in s_sh
+    assert (0, 1) in s_sr
+    assert (3, 7) in s_rc
+    assert len(s_sh & s_sr) == 0 and len(s_sh & s_rc) == 0 and len(s_sr & s_rc) == 0
+
+    all_excl = s_sh | s_sr | s_rc
+    rand_heads = sample_layer_matched_random_heads(sets["shared"], num_heads=8, exclude=all_excl, seed=7)
+    assert len(rand_heads) == 2
+    assert sorted(l for l, _ in rand_heads) == sorted(l for l, _ in sets["shared"])
+    assert len(set(rand_heads) & all_excl) == 0
+
+    stub_ev = {
+        "n_eval_pairs": 20,
+        "sr_margin_drop_logits": 0.41,
+        "sr_margin_drop_ci": [0.22, 0.60],
+        "rc_margin_drop_logits": 0.39,
+        "rc_margin_drop_ci": [0.20, 0.58],
+        "sr_norm_drop": 0.35,
+        "sr_norm_drop_ci": [0.18, 0.52],
+        "rc_norm_drop": 0.32,
+        "rc_norm_drop_ci": [0.15, 0.49],
+        "sr_abs_delta_b_mean": 0.08,
+        "rc_abs_delta_b_mean": 0.06,
+        "sr_flip_rate": 0.20,
+        "rc_flip_rate": 0.15,
+        "neutral_last_tok_kl_mean_nats": 0.012,
+        "neutral_last_tok_kl_std_nats": 0.004,
+    }
+    stub_ctrl = {
+        "n_random_sets": 4,
+        "sr_margin_drop_mean": 0.04,
+        "rc_margin_drop_mean": 0.03,
+        "sr_norm_drop_mean": 0.03,
+        "rc_norm_drop_mean": 0.02,
+        "neutral_kl_mean_nats": 0.011,
+    }
+    synthetic = {
+        "model_name": "synthetic/llama-8b",
+        "num_layers": 32,
+        "num_heads": 32,
+        "head_dim": 128,
+        "k_ablate": 16,
+        "elapsed_seconds": 210.0,
+        "span_controls_15sigma": {
+            "contrastive_span": {"ctrl_sr_abs_mean": 0.14, "ctrl_sr_abs_max": 0.21, "ctrl_rc_abs_mean": 0.19, "ctrl_rc_abs_max": 0.28},
+            "task1_only": {"ctrl_sr_abs_mean": 0.07, "ctrl_sr_abs_max": 0.11, "ctrl_rc_abs_mean": 0.09, "ctrl_rc_abs_max": 0.14},
+        },
+        "overlap_summary": {
+            "head_pearson_r": 0.74,
+            "head_spearman_rho": 0.68,
+            "mlp_pearson_r": 0.81,
+            "mlp_spearman_rho": 0.77,
+            "head_topk_jaccard": {"16": {"jaccard": 0.45, "intersection": 10, "expected_random_jaccard": 0.0079, "enrichment_vs_random": 57.0}},
+        },
+        "top_heads_sr": [{"layer": 11, "head": 4, "atp_sr": 0.25, "atp_rc": 0.22}],
+        "top_heads_rc": [{"layer": 11, "head": 4, "atp_sr": 0.25, "atp_rc": 0.22}],
+        "split_half_dissociation": {
+            "shared": {"heads": [[11, 4]], "held_out_ablation": stub_ev, "layer_matched_random_ctrl": stub_ctrl},
+            "sr_specific": {"heads": [[15, 2]], "held_out_ablation": stub_ev, "layer_matched_random_ctrl": stub_ctrl},
+            "rc_specific": {"heads": [[18, 9]], "held_out_ablation": stub_ev, "layer_matched_random_ctrl": stub_ctrl},
+        },
+    }
+    md = format_component_markdown(synthetic)
+    assert "Component-Level Localization" in md
+    assert "Split-Half Held-Out Causal Dissociation" in md
+    assert "Exact ±1.5σ Span-Matched Orthogonal Controls" in md
 
 
 
