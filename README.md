@@ -1,8 +1,20 @@
 # `preference-circuit-pilot`
 
+[![Offline Verification CI](https://github.com/FranzuBaren/preference-circuit-pilot/actions/workflows/ci.yml/badge.svg)](https://github.com/FranzuBaren/preference-circuit-pilot/actions/workflows/ci.yml)
+
 A white-box mechanistic interpretability pilot testing whether **stated task preferences (Self-Report, SR)**, **behavioral task choices (Revealed Choice, RC)**, and **difference-of-means valence directions** share causal mechanisms in open-weight instruction-tuned models (`NousResearch/Meta-Llama-3.1-8B-Instruct` and `Qwen/Qwen2.5-7B-Instruct`).
 
 Implemented with pure PyTorch forward/backward hooks and HuggingFace `transformers`, with offline CPU unit tests (`10/10` passing) and 1-click Colab runners.
+
+### At-a-Glance Verdict
+
+| Check | Result | Status |
+| :--- | :--- | :---: |
+| **1. Label-bias audit (`A/B → M/K`)** | `A/B` RC had `+8.83` slot-A bias (`1/30` task-tracking), producing a spurious >2× SR–RC gap. Order-neutral `M/K` clears `Llama-3.1-8B` (`24/30`, `80%`); `Qwen2.5-7B` remains bias-limited (`16/30`, `53%`). | Confound caught |
+| **2. Neutral-text KL specificity** | `Llama-3.1-8B` L11 clears bare (`0.30×`) and chat-templated (`0.37×`) $K=8$ orthogonal controls. `Qwen2.5-7B` L12 hits `0.400` nats (`27.26×` ctrl, `proj_std = 6.52`). | Llama PASS · Qwen DISQUALIFIED |
+| **3. Layer ablation (`Llama` L11)** | Above orthogonal null on both SR (`0.288`) and RC (`0.229`); margin-matched ($n=14$): **SR `0.237` vs. RC `0.238`**. | Controlled null (no dissociation) |
+| **4. Task-span steering (`Llama` L11, `±1.5σ`)** | Bidirectional swing on preference margin $\Delta m$: **SR `+1.251` (`8.6×` ctrl)**, **RC `+1.775` (`7.8×` ctrl)**; slot-criterion shift `Δb ≈ 0` (`< 0.10` logits); symmetric near-ties. | Clean positive causal signal |
+| **5. Component AtP & split-half ablation** | Across `1,024` heads: **`r = 0.922`**, **`9/10` top-10 overlap** (`#1 L17H24`). Held-out `Shared-16` fails KL (`28.7×` ctrl, `L24–L31` label-mover entanglement); raw `SR − RC` AtP selected shared suppressors. | Overlap positive · Dissociation OPEN |
 
 ![Component-Level Localization, Overlap & Held-Out Dissociation — Llama-3.1-8B](results_components/fig_component_localization.png)
 
