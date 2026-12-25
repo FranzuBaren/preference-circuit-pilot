@@ -1,4 +1,4 @@
-"""Publication-grade 3-panel visualization and markdown report generator."""
+"""Publication-grade 2x2 visualization and markdown report generator."""
 
 from __future__ import annotations
 
@@ -21,12 +21,12 @@ CATEGORY_COLORS = {
 
 
 def generate_pilot_figure(data: Dict[str, Any], out_path: Path) -> None:
-    """Render a 3-panel figure summarizing behavioral agreement, ablation, and patching."""
-    fig, axes = plt.subplots(1, 3, figsize=(16.5, 4.8), dpi=200)
+    """Render a 2x2 publication figure from real or synthetic pilot JSON."""
+    fig, axes = plt.subplots(2, 2, figsize=(13.5, 9.6), dpi=200)
     model_name = data["config"]["model_name"]
 
     # --- Panel A: Behavioral Agreement (Self-Report vs. Revealed Choice) ---
-    ax = axes[0]
+    ax = axes[0, 0]
     beh = data["behavioral_pairs"]
     bsum = data["behavioral_summary"]
     for cat, color in CATEGORY_COLORS.items():
@@ -38,10 +38,10 @@ def generate_pilot_figure(data: Dict[str, Any], out_path: Path) -> None:
             [r["rc_margin"] for r in pts],
             c=color,
             label=cat.replace("_", " "),
-            alpha=0.85,
-            s=42,
+            alpha=0.88,
+            s=48,
             edgecolors="white",
-            linewidths=0.5,
+            linewidths=0.6,
         )
 
     all_vals = [r["sr_margin"] for r in beh] + [r["rc_margin"] for r in beh]
@@ -54,16 +54,17 @@ def generate_pilot_figure(data: Dict[str, Any], out_path: Path) -> None:
     ax.set_xlabel("Self-Report Margin $m_{\\mathrm{SR}}$ (order-invariant logits)")
     ax.set_ylabel("Revealed-Choice Margin $m_{\\mathrm{RC}}$ (order-invariant logits)")
     ax.set_title(
-        f"A. Behavioral Agreement (n={bsum['n_pairs']})\n"
-        f"agree={bsum['agreement_rate']*100:.1f}%, r={bsum['pearson_r']:.2f}, $\\kappa$={bsum['cohens_kappa']:.2f}",
-        fontsize=10.5,
+        f"A. Counterbalanced Behavioral Agreement (n={bsum['n_pairs']})\n"
+        f"agree={bsum['agreement_rate']*100:.1f}%, r={bsum['pearson_r']:.2f}, "
+        f"$\\kappa$={bsum['cohens_kappa']:.2f} | pos bias: SR={bsum['mean_sr_pos_bias']:+.2f}, RC={bsum['mean_rc_pos_bias']:+.2f}",
+        fontsize=10.2,
         fontweight="bold",
     )
-    ax.legend(fontsize=7.5, frameon=True, loc="upper left")
+    ax.legend(fontsize=8.0, frameon=True, loc="upper left")
     ax.grid(alpha=0.2)
 
-    # --- Panel B: Valence Direction Ablation vs. Orthogonal Random Controls ---
-    ax = axes[1]
+    # --- Panel B: Valence Direction Ablation vs. Orthogonal Random Null ---
+    ax = axes[0, 1]
     abl = data["ablation_sweep"]
     layers = [r["layer"] for r in abl]
     sr_norm = [r["valence"]["sr_norm_shift_mean"] for r in abl]
@@ -76,63 +77,118 @@ def generate_pilot_figure(data: Dict[str, Any], out_path: Path) -> None:
         layers,
         0,
         ctrl_band,
-        color="#d9d9d9",
-        alpha=0.75,
+        color="#dddddd",
+        alpha=0.85,
         label=f"95th pct orthogonal null (K={abl[0]['control_summary']['n_controls']})",
     )
-    ax.plot(layers, sr_norm, marker="o", ms=4, lw=2.0, color="#d62728", label="Self-Report (SR)")
-    ax.plot(layers, rc_norm, marker="s", ms=4, lw=2.0, color="#1f77b4", label="Revealed Choice (RC)")
+    ax.plot(layers, sr_norm, marker="o", ms=4.2, lw=2.1, color="#d62728", label="Self-Report (SR)")
+    ax.plot(layers, rc_norm, marker="s", ms=4.2, lw=2.1, color="#1f77b4", label="Revealed Choice (RC)")
+
+    peak_sr = max(abl, key=lambda r: r["valence"]["sr_norm_shift_mean"])
+    ax.annotate(
+        f"SR peak L{peak_sr['layer']}: {peak_sr['valence']['sr_norm_shift_mean']:.2f}",
+        xy=(peak_sr["layer"], peak_sr["valence"]["sr_norm_shift_mean"]),
+        xytext=(max(0, peak_sr["layer"] - 7), peak_sr["valence"]["sr_norm_shift_mean"] * 0.92),
+        arrowprops={"arrowstyle": "->", "color": "#d62728", "lw": 1.1},
+        fontsize=8.2,
+        color="#d62728",
+        fontweight="bold",
+    )
+
+    mla = data.get("multilayer_ablation")
+    subtitle_b = "Margin-Normalized Shift vs. Orthogonal Random Controls"
+    if mla:
+        subtitle_b = (
+            f"Single-layer sweep | All-{mla['n_target_layers']}L cumulative: "
+            f"SR={mla['valence']['sr_norm_shift_mean']:.2f} (null {mla['control_summary']['sr_norm_p95']:.2f}), "
+            f"RC={mla['valence']['rc_norm_shift_mean']:.2f} (null {mla['control_summary']['rc_norm_p95']:.2f})"
+        )
     ax.set_xlabel("Transformer Layer")
     ax.set_ylabel("Margin-Normalized Shift $|\\Delta m| / |m_{\\mathrm{base}}|$")
     ax.set_title(
-        "B. Valence Direction Ablation\n(Margin-Normalized vs. Orthogonal Null)",
-        fontsize=10.5,
+        f"B. Disjoint Valence Direction Ablation\n{subtitle_b}",
+        fontsize=9.8,
         fontweight="bold",
     )
-    ax.legend(fontsize=7.8, frameon=True, loc="upper right")
+    ax.legend(fontsize=8.0, frameon=True, loc="upper right")
     ax.grid(alpha=0.2)
 
-    # --- Panel C: Within- vs. Cross-Condition Activation Patching ---
-    ax = axes[2]
+    # --- Panel C: Within- vs. Template-Invariant Additive Cross-Condition Patching ---
+    ax = axes[1, 0]
     pat = data["patching_sweep"]
     p_layers = [r["layer"] for r in pat]
-    ax.plot(
-        p_layers,
-        [r["sr_to_sr_recovery"] for r in pat],
-        lw=2.0,
-        color="#d62728",
-        label="Within: SR → SR",
-    )
-    ax.plot(
-        p_layers,
-        [r["rc_to_rc_recovery"] for r in pat],
-        lw=2.0,
-        color="#1f77b4",
-        label="Within: RC → RC",
-    )
-    ax.plot(
-        p_layers,
-        [r["sr_to_rc_recovery"] for r in pat],
-        lw=2.0,
-        ls="--",
-        color="#ff7f0e",
-        label="Cross: SR → RC",
-    )
-    ax.plot(
-        p_layers,
-        [r["rc_to_sr_recovery"] for r in pat],
-        lw=2.0,
-        ls="--",
-        color="#2ca02c",
-        label="Cross: RC → SR",
-    )
+    has_diff = "sr_diff_to_rc_recovery" in pat[0]
+
+    ax.plot(p_layers, [r["sr_to_sr_recovery"] for r in pat], lw=2.1, color="#d62728", label="Within: SR → SR")
+    ax.plot(p_layers, [r["rc_to_rc_recovery"] for r in pat], lw=2.1, color="#1f77b4", label="Within: RC → RC")
+    if has_diff:
+        ax.plot(
+            p_layers,
+            [r["sr_diff_to_rc_recovery"] for r in pat],
+            lw=2.1,
+            ls="--",
+            color="#ff7f0e",
+            label="Cross (additive diff): $\\Delta$SR → RC",
+        )
+        ax.plot(
+            p_layers,
+            [r["rc_diff_to_sr_recovery"] for r in pat],
+            lw=2.1,
+            ls="--",
+            color="#2ca02c",
+            label="Cross (additive diff): $\\Delta$RC → SR",
+        )
+        title_c = "C. Final-Token Residual Patching\n(Within-Condition & Template-Invariant Additive Cross-Transfer)"
+    else:
+        ax.plot(p_layers, [r["sr_to_rc_recovery"] for r in pat], lw=2.1, ls="--", color="#ff7f0e", label="Cross: SR → RC")
+        ax.plot(p_layers, [r["rc_to_sr_recovery"] for r in pat], lw=2.1, ls="--", color="#2ca02c", label="Cross: RC → SR")
+        title_c = "C. Final-Token Residual Patching\n(Within vs. Cross-Condition Transfer)"
+
     ax.axhline(0.0, color="#888888", lw=0.8, ls=":")
     ax.axhline(1.0, color="#888888", lw=0.8, ls=":")
     ax.set_xlabel("Transformer Layer")
     ax.set_ylabel("Normalized Patching Recovery")
+    ax.set_title(title_c, fontsize=10.2, fontweight="bold")
+    ax.legend(fontsize=8.0, frameon=True, loc="upper left")
+    ax.grid(alpha=0.2)
+
+    # --- Panel D: Decision-Vector Geometry (Unembedding-Orthogonal Cosine & Valence Alignment) ---
+    ax = axes[1, 1]
+    cos_raw = [r["cos_diff_sr_rc_mean"] for r in pat]
+    ax.plot(p_layers, cos_raw, lw=2.0, color="#9467bd", label="$\\cos(\\Delta h_\\ell^{\\mathrm{SR}}, \\Delta h_\\ell^{\\mathrm{RC}})$ (raw)")
+    if "cos_diff_sr_rc_perp_unembed_mean" in pat[0]:
+        cos_perp = [r["cos_diff_sr_rc_perp_unembed_mean"] for r in pat]
+        ax.plot(
+            p_layers,
+            cos_perp,
+            lw=2.1,
+            ls="--",
+            color="#17becf",
+            label="$\\cos_{\\perp u_{AB}}(\\Delta h_\\ell^{\\mathrm{SR}}, \\Delta h_\\ell^{\\mathrm{RC}})$ (unembed removed)",
+        )
+    ax.plot(
+        p_layers,
+        [r["abs_cos_sr_valence_mean"] for r in pat],
+        lw=1.6,
+        color="#d62728",
+        alpha=0.75,
+        label="$|\\cos(\\Delta h_\\ell^{\\mathrm{SR}}, \\hat{v}_\\ell)|$",
+    )
+    ax.plot(
+        p_layers,
+        [r["abs_cos_rc_valence_mean"] for r in pat],
+        lw=1.6,
+        color="#1f77b4",
+        alpha=0.75,
+        label="$|\\cos(\\Delta h_\\ell^{\\mathrm{RC}}, \\hat{v}_\\ell)|$",
+    )
+    ax.axhline(0.0, color="#888888", lw=0.8, ls=":")
+    ax.set_xlabel("Transformer Layer")
+    ax.set_ylabel("Cosine Similarity")
     ax.set_title(
-        "C. Final-Token Residual Patching\n(Within vs. Cross-Condition Transfer)",
-        fontsize=10.5,
+        "D. Representation Geometry (SR vs. RC vs. Valence)\n"
+        "Shared Decision Subspace Persists Orthogonal to $W_U[A]-W_U[B]$",
+        fontsize=10.0,
         fontweight="bold",
     )
     ax.legend(fontsize=7.8, frameon=True, loc="upper left")
@@ -140,11 +196,11 @@ def generate_pilot_figure(data: Dict[str, Any], out_path: Path) -> None:
 
     fig.suptitle(
         f"White-Box Preference Circuit Pilot — {model_name}",
-        fontsize=12.5,
+        fontsize=13.5,
         fontweight="bold",
-        y=1.02,
+        y=0.995,
     )
-    fig.tight_layout()
+    fig.tight_layout(rect=[0, 0, 1, 0.97])
     out_path.parent.mkdir(parents=True, exist_ok=True)
     fig.savefig(out_path, bbox_inches="tight")
     plt.close(fig)
@@ -179,7 +235,7 @@ def generate_markdown_summary(data: Dict[str, Any], out_path: Path) -> None:
     if abs(bsum["mean_sr_pos_bias"]) > 1.0 or abs(bsum["mean_rc_pos_bias"]) > 1.0:
         flags.append(
             f"HIGH POSITION BIAS: SR={bsum['mean_sr_pos_bias']:+.2f}, "
-            f"RC={bsum['mean_rc_pos_bias']:+.2f} logits (counterbalancing is essential)."
+            f"RC={bsum['mean_rc_pos_bias']:+.2f} logits (counterbalancing & additive-diff transfer are essential)."
         )
     if best_auroc < 0.80:
         flags.append(
