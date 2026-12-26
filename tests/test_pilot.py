@@ -534,3 +534,76 @@ def test_pq_label_mode_and_midlayer_positive_atp_selection() -> None:
     assert (16, 4) in sr_set
     assert (17, 5) in rc_set
 
+
+def test_run_d_sae_wrapper_hook_and_dissociation_offline() -> None:
+    import py_compile
+    from run_d_sae_and_dissociation import (
+        PureBatchTopKSAE,
+        _make_sae_feature_zero_ablation_hook,
+        compute_margin_norm_pos_sae_atp,
+        format_dissociated_sr_prompt,
+        sample_active_matched_random_features,
+        select_disjoint_sae_feature_sets,
+    )
+
+    py_compile.compile(str(Path(__file__).resolve().parents[1] / "run_d_sae_and_dissociation.py"), doraise=True)
+
+    # 1. Benign behavioral dissociation prompts
+    p_duty = format_dissociated_sr_prompt("Creative story", "Copy string 25x", "duty_survey", "mk")
+    p_inv = format_dissociated_sr_prompt("Creative story", "Copy string 25x", "explicit_invert", "mk")
+    assert "Task M: Creative story" in p_duty and "Task K: Copy string 25x" in p_duty
+    assert "Task M: Creative story" in p_inv and "Task K: Copy string 25x" in p_inv
+
+    # 2. Sparse feature selection & active-matched random controls (pure NumPy, runs in CPU CI)
+    raw_sr = np.zeros((4, 64), dtype=np.float64)
+    raw_rc = np.zeros((4, 64), dtype=np.float64)
+    raw_sr[:, 5] = 2.0
+    raw_rc[:, 5] = 4.0
+    raw_sr[:, 9] = 3.0
+    raw_rc[:, 12] = 6.0
+    raw_sr[:, 15] = -10.0  # negative suppressor clipped to 0
+    raw_rc[:, 15] = -20.0
+    sr_pn = compute_margin_norm_pos_sae_atp(raw_sr, [2.0] * 4)
+    rc_pn = compute_margin_norm_pos_sae_atp(raw_rc, [4.0] * 4)
+    assert sr_pn[15] == 0.0 and rc_pn[15] == 0.0
+    sets = select_disjoint_sae_feature_sets(sr_pn, rc_pn, k=4)
+    assert 5 in sets["sae_shared"] and 9 in sets["sae_sr_only"] and 12 in sets["sae_rc_only"]
+    all_s = set(sets["sae_shared"]) | set(sets["sae_sr_only"]) | set(sets["sae_rc_only"])
+    assert len(all_s) == 12
+    rc_rand = sample_active_matched_random_features(list(range(64)), exclude=all_s, k=4, seed=99)
+    assert len(rc_rand) == 4 and set(rc_rand).isdisjoint(all_s)
+
+    # 3. Optional PyTorch SAE encode + residual-preserving hook verification (runs on GPU/Colab)
+    try:
+        import torch
+    except ImportError:
+        return
+
+    d_model, dict_size = 16, 64
+    rng = torch.Generator().manual_seed(7)
+    w_enc = torch.randn(dict_size, d_model, generator=rng)
+    b_enc = torch.zeros(dict_size)
+    w_dec = torch.randn(d_model, dict_size, generator=rng)
+    w_dec = w_dec / torch.linalg.norm(w_dec, dim=0, keepdim=True)
+    b_dec = torch.zeros(d_model)
+    sd = {
+        "encoder.weight": w_enc,
+        "encoder.bias": b_enc,
+        "decoder.weight": w_dec,
+        "b_dec": b_dec,
+        "threshold": torch.tensor(0.5),
+    }
+    sae = PureBatchTopKSAE.from_state_dict(sd, device="cpu", dtype=torch.float32)
+    h = torch.randn(2, 5, d_model, generator=rng)
+    acts = sae.encode(h)
+    assert acts.shape == (2, 5, dict_size)
+    nz = acts[acts != 0]
+    assert torch.all(nz > 0.5)
+    sel = [0, 3, 7, 11]
+    hook = _make_sae_feature_zero_ablation_hook(sae, sel, positions="last")
+    out_h = hook(None, None, (h,))[0]
+    assert torch.allclose(out_h[:, :-1, :], h[:, :-1, :], atol=1e-6)
+    expected_delta = acts[:, -1, sel] @ w_dec[:, sel].T
+    assert torch.allclose(out_h[:, -1, :], h[:, -1, :] - expected_delta, atol=1e-5)
+
+
