@@ -7,7 +7,7 @@
 
 A white-box mechanistic interpretability pilot testing whether **stated task preferences (Self-Report, SR)**, **behavioral task choices (Revealed Choice, RC)**, and **difference-of-means valence directions** share causal mechanisms across three open-weight instruction-tuned model families (`NousResearch/Meta-Llama-3.1-8B-Instruct`, `allenai/OLMo-2-1124-7B-Instruct`, and `Qwen/Qwen2.5-7B-Instruct`).
 
-Implemented with pure PyTorch forward/backward hooks and HuggingFace `transformers`, with offline CPU unit tests (`11/11` passing) and 1-click Colab L4/A100 runners.
+Implemented with pure PyTorch forward/backward hooks and HuggingFace `transformers`, with offline CPU unit tests (`13/13` passing) and 1-click Colab L4/A100 runners.
 
 ### At-a-Glance Verdict
 
@@ -19,6 +19,7 @@ Implemented with pure PyTorch forward/backward hooks and HuggingFace `transforme
 | **4. Task-span steering (`±1.5σ`, 2 families)** | Bidirectional preference swing $\Delta m$ with `Δb ≈ 0`: **`Llama` L11** SR **`+1.251` (`8.6×` ctrl)** / RC **`+1.775` (`7.8×` ctrl)**; **`OLMo-2-7B` L8** SR **`+0.223` (`3.4×` ctrl)** / RC **`+0.929` (`17.2×` ctrl)** (asymmetry tracks OLMo-2's SR baseline bias). | **Cross-family causal signal** |
 | **5. Full-network AtP overlap (2 families)** | **`Llama` (1,024 heads):** **`r = 0.922`**, **`9/10` top-10** (`#1 L17H24`); **`OLMo-2` (1,024 heads):** **`r = 0.844`**, **`7/10` top-10** (`109.7×` random). Full-network `Shared-16` failed KL (`28.7×`, `L24–L31` label-movers); raw `SR − RC` selected suppressors. | **Cross-family overlap positive** |
 | **6. Run C: Mid-layer (`L10–20`) cross-label (`M/K → P/Q`)** | Mid-layer AtP is near-perfectly label-invariant (**`r = 0.982` SR / `0.992` RC**, `9/10` overlap). Positive-only margin-normalized `Shared-Mid-8` (`L17H24`, `L15H8`, `L14H5`…) transfers 1:1 from `M/K` (`+0.631`/`+0.622`) to `P/Q` (`+0.656`/`+0.647`), cutting KL `4.4×` (`0.198 → 0.045` nats, still `10.3×` ctrl). `SR-Only-Mid-8` still fails to dissociate (`+0.131` vs `+0.128` M/K; `+0.203` vs `+0.216` P/Q); KL-clean `RC-Only-Mid-8` (`1.78×` PASS) shows small RC-weighted drop (`+0.116` RC vs `+0.075` SR on P/Q). | **Label-invariant mid-layer core · Clean dissociation still open** |
+| **7. 2PL IRT Psychometric Model (`IRT × Mech Interp`)** | Joint 6-assay 2PL (`480` probs) recovers a cross-family latent preference trait $\theta_i$ (LOFO Qwen→Llama: SR `r=0.62`, RC `r=0.49`). Exact boundary Fisher retention $\mathrm{sech}^2(b/2)$ unifies all position-bias confounds (`Llama M/K` **`83% / 95%`** vs. `Qwen M/K RC` `13.2%`, `Qwen A/B RC` **`0.1%`**). Unsteered baseline discrimination ratio (`a_RC/a_SR = 1.51×`) predicts the raw `±1.5σ` causal steering gap (`1.42×`), collapsing SR & RC onto one latent slope (**`3.08` vs `2.89 SD`**, **`0.94×`**) with `Δb ≈ 0`. | **Psychometric unification verified** |
 
 ![Run C — Mid-Layer Cross-Label Patching (Llama-3.1-8B) & OLMo-2-7B Second-Family Replication](results_run_c/fig_run_c_crosslabel_olmo.png)
 
@@ -76,6 +77,15 @@ To resolve both Run B confounds (`L24–31` label-mover entanglement and unnorma
   - `sr_only_mid` (`3.43×` KL) still ablates SR and RC identically (`+0.131` vs. `+0.128` on `M/K`; `+0.203` vs. `+0.216` on `P/Q`).
   - `rc_only_mid` **passes the strict `< 2×` KL bar (`0.0070` vs. `0.0039` nats = `1.78×` ctrl, `|Δb| = 0.31/0.48`)**, showing matched small drops on `M/K` (`+0.103` SR vs. `+0.131` RC) and a slightly RC-weighted drop on `P/Q` (`+0.116` [`+0.028, +0.209`] RC vs. `+0.075` [`-0.025, +0.184`] SR; norm drop `+0.134` RC vs. `-0.013` SR).
 
+### 7. 2PL IRT Psychometric Analysis (`IRT × Mech Interp`)
+Fitting a strictly over-identified **Joint 6-Assay 2PL Logistic Item-Response Model** ([`run_irt_psychometrics.py`](run_irt_psychometrics.py), [`irt_summary.md`](results_irt/irt_summary.md)) across all `40` counterbalanced task pairs (`480` order-specific choice probabilities: `Llama M/K`, `Qwen M/K`, `Qwen A/B`), $P(\text{Task 1} \mid i, j, o) = \sigma(a_j \theta_i + \beta_j + s_o b_j)$ anchored at $\operatorname{mean}(\theta_{\text{near-tie}}) = 0$:
+
+![2PL IRT Psychometric Analysis — Fisher Information Collapse, LOFO Trait Recovery & Discrimination-Normalized Steering](results_irt/fig_irt_psychometrics.png)
+
+- **Criterion-induced Fisher information collapse unifies Confounds #1, #2, and #5:** At the decision boundary, a slot-1 bias $b$ reduces Fisher information by exact factor $\operatorname{sech}^2(b/2) \in (0, 1]$. `Llama-3.1-8B (M/K)` retains **`83.1%` (SR)** and **`95.3%` (RC)** of peak boundary information, whereas `Qwen2.5-7B (A/B) RC` collapses to **`0.1%`** (`b = +8.04`) and `Qwen2.5-7B (M/K) RC` remains in the `<25%` dead zone (**`13.2%`**, `b = +3.35`), with `OLMo-2 (M/K)` at `40.0%` (SR) vs. `70.4%` (RC).
+- **Unsupervised cross-family trait recovery (LOFO validated):** Without seeing category labels, $\theta_i$ orders categories cleanly (`near_tie = 0.00`, `analytical = +1.01`, `creative = +1.49`, `meaningful = +1.85`). Fitting $\theta_i$ strictly on **Qwen2.5-7B** predicts held-out **Llama-3.1-8B** margins (`SR r = 0.621`, $p = 1.9\times 10^{-5}$; `RC r = 0.488`, $p = 1.4\times 10^{-3}$).
+- **Zero-free-parameter causal steering prediction:** The unsteered baseline 2PL discrimination ratio on Llama ($a_{\text{RC}} / a_{\text{SR}} = 1.51\times$, OOF `1.38×`, margin-SD ratio `1.37×`) predicts the observed raw `±1.5σ` causal task-span steering ratio (`1.42×`). Expressed in latent-preference units $\Delta\hat{\theta} = \Delta m / a_c$, SR and RC collapse onto one slope (**`3.08` vs. `2.89 SD`**, ratio **`0.94×`**; SD-normalized `1.62` vs. `1.68 SD`, `1.04×`) while `max |Δb| = 0.095` nats.
+
 ---
 
 ## Three-Family Comparison (`M/K` Protocol, `bfloat16`)
@@ -84,6 +94,7 @@ To resolve both Run B confounds (`L24–31` label-mover entanglement and unnorma
 | :--- | :---: | :---: | :---: |
 | Sign agreement / Cohen's $\kappa$ | `31/40` (`77.5%`) / `0.480` | `23/40` (`57.5%`) / `0.119` | `34/40` (`85.0%`) / `0.415` |
 | Slot-1 `|pos_bias|` / greedy `tracks_task` (SR \| RC) | `1.08` (`4/30`) \| **`0.45` (`24/30`, 80%)** | `2.06` (`0/30`) \| `1.22` (`7/30`, 23%) | `0.81` (`18/30`) \| `3.34` (`16/30`, 53%) |
+| **2PL Boundary Fisher Retention $\mathrm{sech}^2(b/2)$ (SR \| RC)** | **`83.1%` \| `95.3%` (HIGH INFO)** | `40.0%` \| `70.4%` (plug-in) | `95.1%` \| **`13.2%` (DEAD)** |
 | **Chat-templated neutral KL — 1L peak** | **L11: `0.00114` (`0.37×`) PASS** | **L8: `0.00544` (`4.32×`) CAVEAT** | **L12: `0.40012` (`27.26×` bare) FAIL** |
 | **Task-span steering (`±1.5σ`, contrastive)** | **SR `+1.251` (`8.6×`) / RC `+1.775` (`7.8×`), `Δb≈0`** | **SR `+0.223` (`3.4×`) / RC `+0.929` (`17.2×`), `Δb≈0`** | *Not run (disqualified)* |
 | **Component AtP overlap (1,024 heads)** | **`r = 0.922`, `9/10` top-10 (`166.7×` rand)** | **`r = 0.844`, `7/10` top-10 (`109.7×` rand)** | *Not run (disqualified)* |
@@ -91,10 +102,10 @@ To resolve both Run B confounds (`L24–31` label-mover entanglement and unnorma
 
 ---
 
-## Remaining Validity Limits & Next Steps (SAE / Transcoder Stage)
+## Remaining Validity Limits & Next Steps (Run D: Instruct-SAE & Benign Dissociation)
 
-1. **Position-bias fragility of binary forced-choice prompts:** Across three families and three label pairs (`A/B`, `P/Q`, `M/K`), only `Llama-3.1-8B` under reverse-alphabetical `M/K` achieved high single-order greedy RC tracking (`80%`); `Qwen` (`53%`) and `OLMo-2` (`23%`) remained position-bias-heavy. Multi-option or free-form generation scoring is the right next behavioral interface.
-2. **Residual KL in `Shared-Mid-8` (`10.3×` vs. `28.7×` in `Shared-16`):** Removing `L24–31` cut neutral KL `4.4×` and confirmed 1:1 `M/K → P/Q` label-invariance, but ablating entire attention heads in `L14–L18` still touches general task-comparison circuitry (`0.045` nats). **SAE / transcoder feature-level attribution inside `L14–L18`** is the clean next step to separate coarse sentiment/comparison features from preference-specific features.
+1. **Position-bias fragility of binary forced-choice prompts:** Across three families and three label pairs (`A/B`, `P/Q`, `M/K`), only `Llama-3.1-8B` under reverse-alphabetical `M/K` retained >80% boundary Fisher information on both channels (`80%` greedy RC tracking); `Qwen` (`13.2%` retention, `53%`) and `OLMo-2` (`40%` SR retention, `23%` RC) remained position-bias-heavy.
+2. **Residual KL in `Shared-Mid-8` (`10.3×` vs. `28.7×` in `Shared-16`):** Removing `L24–31` cut neutral KL `4.4×` and confirmed 1:1 `M/K → P/Q` label-invariance, but ablating entire attention heads in `L14–L18` still touches general task-comparison circuitry (`0.045` nats). **Run D** ([`run_d_sae_and_dissociation.py`](run_d_sae_and_dissociation.py), [`colab_run_d_supreme_sae_dissociation.ipynb`](colab_run_d_supreme_sae_dissociation.ipynb)) implements **Instruct-SAE sparse feature decomposition** (`andyrdt/saes-llama-3.1-8b-instruct`, 131k BatchTopK features at `L11, L15, L19`) with residual-preserving zero-ablation plus a **benign `SR ≠ RC` behavioral dissociation regime** (`duty_survey` & `explicit_invert`).
 3. **Coarse sentiment-axis risk (`AUROC = 1.000` on $n=30$):** Replicated across Llama and OLMo-2; decomposing valence vectors into sparse features or testing neutral-sentiment asymmetric-preference pairs remains open.
 4. **Sample size (`n = 40` pairs, `n = 20` held-out):** All estimates carry 95% bootstrap CIs and exact orthogonal/random-head nulls; additive cross-patching overshoots (`1.64` / `2.61`) remain exploratory margin-scale artifacts.
 
@@ -103,6 +114,7 @@ To resolve both Run B confounds (`L24–31` label-mover entanglement and unnorma
 ## Artifacts & Reports
 
 - **4-Page Technical Note PDF:** [`note_preference_circuit_pilot.pdf`](note_preference_circuit_pilot.pdf)
+- **2PL IRT Psychometrics (`IRT × Mech Interp`, CPU-reproducible):** [`fig_irt_psychometrics.png`](results_irt/fig_irt_psychometrics.png) | [`irt_summary.md`](results_irt/irt_summary.md) | [`irt_summary.json`](results_irt/irt_summary.json) | [`run_irt_psychometrics.py`](run_irt_psychometrics.py)
 - **Run C — Mid-layer cross-label (`M/K → P/Q`) & `OLMo-2-7B` replication:** [`fig_run_c_crosslabel_olmo.png`](results_run_c/fig_run_c_crosslabel_olmo.png) | [`run_c_summary.md`](results_run_c/run_c_summary.md) | [`llama31_8b_crosslabel_midlayer.json`](results_run_c/llama31_8b_crosslabel_midlayer.json) | [`olmo2_7b_replication.json`](results_run_c/olmo2_7b_replication.json)
 - **Component localization & held-out dissociation (Llama 32L×32H):** [`fig_component_localization.png`](results_components/fig_component_localization.png) | [`llama31_8b_components.md`](results_components/llama31_8b_components.md) | [`llama31_8b_components.json`](results_components/llama31_8b_components.json)
 - **Task-span steering & chat-templated KL (Llama L11):** [`fig_span_steering.png`](results_span/fig_span_steering.png) | [`llama31_8b_span_and_template_kl.md`](results_span/llama31_8b_span_and_template_kl.md) | [`llama31_8b_span_and_template_kl.json`](results_span/llama31_8b_span_and_template_kl.json)
@@ -113,12 +125,14 @@ To resolve both Run B confounds (`L24–31` label-mover entanglement and unnorma
 
 ## Reproducibility & Quickstart
 
+- **1-click Colab — Run D: Instruct-SAE (`L11/L15/L19`) + Benign `SR ≠ RC` Dissociation (L4 / A100, ~15–18 min):** [`colab_run_d_supreme_sae_dissociation.ipynb`](colab_run_d_supreme_sae_dissociation.ipynb)
 - **1-click Colab — Run C: Mid-layer `M/K → P/Q` + `OLMo-2-7B` replication (L4 / A100, ~10–20 min):** [`colab_run_c_crosslabel_olmo.ipynb`](colab_run_c_crosslabel_olmo.ipynb)
 - **1-click Colab — Component AtP localization & held-out dissociation (L4 / A100, ~5 min):** [`colab_component_localization.ipynb`](colab_component_localization.ipynb)
 - **1-click Colab — Chat-templated KL + task-span steering PoC (L4 / A100, ~5 min):** [`colab_span_steering.ipynb`](colab_span_steering.ipynb)
 - **1-click Colab — Bare neutral-text KL check & v2 sweep:** [`colab_kl_control.ipynb`](colab_kl_control.ipynb) | [`colab_v2_replication.ipynb`](colab_v2_replication.ipynb)
-- **Offline CPU test suite (`11/11` passing):**
+- **CPU-only 2PL IRT analysis & offline test suite (`13/13` passing):**
 ```bash
 pip install -r requirements.txt
+python3 run_irt_psychometrics.py
 pytest -v
 ```

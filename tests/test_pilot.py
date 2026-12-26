@@ -607,3 +607,34 @@ def test_run_d_sae_wrapper_hook_and_dissociation_offline() -> None:
     assert torch.allclose(out_h[:, -1, :], h[:, -1, :] - expected_delta, atol=1e-5)
 
 
+def test_irt_psychometrics_pipeline_offline(tmp_path: Path) -> None:
+    from run_irt_psychometrics import _sech2_half, run_pipeline
+
+    # Exact boundary retention identities: sech^2(0) = 1, decays strictly with |b|
+    assert math.isclose(float(_sech2_half(0.0)), 1.0, abs_tol=1e-12)
+    assert float(_sech2_half(8.0)) < 0.002
+    assert float(_sech2_half(0.5)) > float(_sech2_half(2.0)) > float(_sech2_half(4.0))
+
+    root = Path(__file__).resolve().parents[1]
+    summary = run_pipeline(root, tmp_path / "irt_out", n_boot=20)
+    assert summary["converged"] is True
+    assert summary["n_pairs"] == 40
+    assert summary["n_observations"] == 480
+    assert len(summary["assays"]) == 6
+
+    by_name = {r["assay"]: r for r in summary["assays"]}
+    # Llama M/K sits in high-information regime; Qwen A/B RC collapses (<1%)
+    assert by_name["Llama-3.1 (M/K) RC"]["boundary_info_retention"] > 0.85
+    assert by_name["Llama-3.1 (M/K) SR"]["boundary_info_retention"] > 0.75
+    assert by_name["Qwen2.5 (A/B) RC"]["boundary_info_retention"] < 0.01
+
+    # Out-of-family LOFO transfer is significantly positive on both SR and RC
+    assert summary["lofo"]["llama_sr_r"] > 0.50
+    assert summary["lofo"]["llama_rc_r"] > 0.40
+
+    # Discrimination-normalized +/-1.5 sigma latent shift collapses RC/SR gap near 1.0
+    l15 = summary["causal_steering"]["llama_15sigma"]
+    assert 0.80 <= l15["latent_ratio_2pl_rc_over_sr"] <= 1.15
+    assert (tmp_path / "irt_out" / "fig_irt_psychometrics.png").exists()
+    assert (tmp_path / "irt_out" / "irt_summary.json").exists()
+    assert (tmp_path / "irt_out" / "irt_summary.md").exists()
