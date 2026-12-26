@@ -377,20 +377,22 @@ def load_optional_run_d_dissociation(run_d_dir: Optional[Path]) -> Optional[Dict
         return None
     d1 = json.loads(p.read_text())
     out = {}
-    for cond_name, cond in d1.get("conditions", {}).items():
-        base = cond.get("baseline", {})
-        st = cond.get("span_steering_15sigma", {})
+    for cond_name, cond in d1.get("framings", {}).items():
+        sr_b = float(cond.get("baseline_sr_abs_bias_mean", 0.0))
+        rc_b = float(cond.get("baseline_rc_abs_bias_mean", 0.0))
         out[cond_name] = {
-            "n_pairs": base.get("n_pairs"),
-            "dissociation_rate": base.get("dissociation_rate"),
-            "sr_mean_margin": base.get("sr_mean_margin"),
-            "rc_mean_margin": base.get("rc_mean_margin"),
-            "sr_mean_abs_pos_bias": base.get("sr_mean_abs_pos_bias"),
-            "rc_mean_abs_pos_bias": base.get("rc_mean_abs_pos_bias"),
-            "sr_boundary_retention": float(_sech2_half(base.get("sr_mean_abs_pos_bias", 0.0))),
-            "rc_boundary_retention": float(_sech2_half(base.get("rc_mean_abs_pos_bias", 0.0))),
-            "steering_sr_swing": st.get("sr_bidirectional_swing"),
-            "steering_rc_swing": st.get("rc_bidirectional_swing"),
+            "n_pairs": cond.get("n_pairs"),
+            "dissociation_rate": cond.get("dissociation_rate"),
+            "sr_mean_margin": cond.get("baseline_sr_margin_mean"),
+            "rc_mean_margin": cond.get("baseline_rc_margin_mean"),
+            "sr_mean_abs_pos_bias": sr_b,
+            "rc_mean_abs_pos_bias": rc_b,
+            "sr_boundary_retention": float(_sech2_half(sr_b)),
+            "rc_boundary_retention": float(_sech2_half(rc_b)),
+            "steering_sr_swing": cond.get("sr_bidirectional_swing"),
+            "steering_rc_swing": cond.get("rc_bidirectional_swing"),
+            "steering_sr_ratio_vs_ctrl": cond.get("sr_ratio_vs_ctrl"),
+            "steering_rc_ratio_vs_ctrl": cond.get("rc_ratio_vs_ctrl"),
         }
     return out
 
@@ -441,8 +443,8 @@ def make_figure(
         ("Llama M/K SR", abs(float(fit["b"][0])), "#14b8a6", "s", (2.55, 73.0), "left"),
         ("Qwen A/B SR", abs(float(fit["b"][4])), "#60a5fa", "^", (2.95, 60.0), "left"),
         ("OLMo-2 M/K RC", float(olmo_bv["rc_abs_pos_bias_mean"]), "#9333ea", "D", (3.25, 49.0), "left"),
-        ("OLMo-2 M/K SR", float(olmo_bv["sr_abs_pos_bias_mean"]), "#c084fc", "D", (3.45, 37.5), "left"),
-        ("Qwen M/K RC", abs(float(fit["b"][3])), "#ea580c", "o", (4.55, 25.0), "left"),
+        ("OLMo-2 M/K SR", float(olmo_bv["sr_abs_pos_bias_mean"]), "#c084fc", "D", (3.45, 38.0), "left"),
+        ("Qwen M/K RC", abs(float(fit["b"][3])), "#ea580c", "o", (4.55, 29.0), "left"),
         ("Qwen A/B RC", abs(float(fit["b"][5])), "#dc2626", "X", (5.55, 11.0), "left"),
     ]
     for label, b_val, color, marker, xy_text, ha in pts_info:

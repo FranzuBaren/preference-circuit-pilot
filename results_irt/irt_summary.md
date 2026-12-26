@@ -37,3 +37,8 @@ with `s_AB = +1`, `s_BA = -1`, `std(theta) = 1`, anchored at `mean(theta[near_ti
 - With `n = 40` task pairs, individual item `theta_i` estimates carry finite-sample uncertainty (hence stratified item-bootstrap CIs and LOFO validation).
 - OLMo-2-7B saved summary lacks per-item logits, so its retention is computed via analytic plug-in `sech^2(mean|b|/2)` rather than joint MLE.
 - Matching latent-trait steering slopes (`Delta_theta_SR ≈ Delta_theta_RC`) is consistent with a shared upstream valuation readout, but cannot by itself rule out parallel downstream channels that share the same L11 linear input.
+
+## 5. Run D Benign Behavioral Dissociation Integration
+
+- `duty_survey` (n=20): dissociation rate = `0.7`, SR/RC boundary retention = `60.5% / 93.3%`, steering swings = `0.3406248092651367` / `2.037525463104248`
+- `explicit_invert` (n=20): dissociation rate = `0.7`, SR/RC boundary retention = `28.8% / 93.5%`, steering swings = `0.16875004768371582` / `2.0031449794769287`

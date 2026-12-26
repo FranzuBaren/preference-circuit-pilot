@@ -468,5 +468,35 @@
       "category": "near_tie",
       "theta": 0.2049773850083355
     }
-  ]
+  ],
+  "run_d_dissociation": {
+    "duty_survey": {
+      "n_pairs": 20,
+      "dissociation_rate": 0.7,
+      "sr_mean_margin": -3.0406241416931152,
+      "rc_mean_margin": 0.5749584197998047,
+      "sr_mean_abs_pos_bias": 1.478127384185791,
+      "rc_mean_abs_pos_bias": 0.5309231758117676,
+      "sr_boundary_retention": 0.6048882735086598,
+      "rc_boundary_retention": 0.9327132977438862,
+      "steering_sr_swing": 0.3406248092651367,
+      "steering_rc_swing": 2.037525463104248,
+      "steering_sr_ratio_vs_ctrl": 3.7586245179662,
+      "steering_rc_ratio_vs_ctrl": 7.738994697847582
+    },
+    "explicit_invert": {
+      "n_pairs": 20,
+      "dissociation_rate": 0.7,
+      "sr_mean_margin": -4.562499523162842,
+      "rc_mean_margin": 0.553080701828003,
+      "sr_mean_abs_pos_bias": 2.4687500953674317,
+      "rc_mean_abs_pos_bias": 0.5215246677398682,
+      "sr_boundary_retention": 0.2879278379191422,
+      "rc_boundary_retention": 0.9349707001653484,
+      "steering_sr_swing": 0.16875004768371582,
+      "steering_rc_swing": 2.0031449794769287,
+      "steering_sr_ratio_vs_ctrl": 1.1489368678760505,
+      "steering_rc_ratio_vs_ctrl": 7.541224950598724
+    }
+  }
 }

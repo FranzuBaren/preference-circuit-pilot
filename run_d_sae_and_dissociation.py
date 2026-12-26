@@ -996,14 +996,20 @@ def format_run_d_markdown(d1: Dict[str, Any] | None, d2_layers: Dict[int, Dict[s
             for ek, estr in (("eval_mk", "M/K"), ("eval_pq", "P/Q")):
                 ev = entry[ek]["held_out_ablation"]
                 rc = entry[ek]["active_matched_random_ctrl"]
+                kl_val = ev["neutral_last_tok_kl_mean_nats"]
+                ctrl_kl = rc["neutral_kl_mean_nats"]
                 klr = entry[ek]["kl_ratio_vs_ctrl"]
+                if ctrl_kl < 1e-5:
+                    kl_str = f"`{kl_val:.5f}` (`ctrl≈0`, {'PASS' if kl_val < 0.005 else 'FAIL'})"
+                else:
+                    kl_str = f"`{kl_val:.5f}` (`{klr:.2f}×`)"
                 lines.append(
                     f"| `{sname}` | `{estr}` | "
                     f"`{ev['sr_margin_drop_logits']:+.3f}` [`{ev['sr_margin_drop_ci'][0]:+.3f}`, `{ev['sr_margin_drop_ci'][1]:+.3f}`] | "
                     f"`{ev['rc_margin_drop_logits']:+.3f}` [`{ev['rc_margin_drop_ci'][0]:+.3f}`, `{ev['rc_margin_drop_ci'][1]:+.3f}`] | "
                     f"`{rc['sr_margin_drop_mean']:+.3f}` / `{rc['rc_margin_drop_mean']:+.3f}` | "
                     f"`{ev['sr_abs_delta_b_mean']:.3f}` / `{ev['rc_abs_delta_b_mean']:.3f}` | "
-                    f"`{ev['neutral_last_tok_kl_mean_nats']:.5f}` (`{klr:.2f}×`) |"
+                    f"{kl_str} |"
                 )
         lines.append("")
     return "\n".join(lines) + "\n"

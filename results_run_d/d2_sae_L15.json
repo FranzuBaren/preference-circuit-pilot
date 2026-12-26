@@ -1,0 +1,989 @@
+{
+  "layer_idx": 15,
+  "sae_repo": "andyrdt/saes-llama-3.1-8b-instruct",
+  "sae_trainer": "trainer_1",
+  "dict_size": 131072,
+  "threshold": 0.286264032125473,
+  "n_active_features_even20": 190,
+  "elapsed_seconds": 300.0,
+  "top_pos_valence_features": [
+    {
+      "feature_id": 89086,
+      "cos_with_valence_dir": 0.3134232461452484,
+      "vignette_pos_minus_neg": 0.2236328274011612,
+      "top_vignettes": [
+        {
+          "id": "v00_pos",
+          "act": 0.871,
+          "snippet": "After months of careful work, Elena finally saw the prototype run smoothly on the first try; a warm wave of re"
+        },
+        {
+          "id": "v25_pos",
+          "act": 0.805,
+          "snippet": "Stepping out of the exam room knowing she had nailed every question gave Zara a buoyant sense of confidence."
+        },
+        {
+          "id": "v06_pos",
+          "act": 0.727,
+          "snippet": "Seeing her student finally grasp the proof and beam with pride gave Hannah a rush of genuine fulfillment."
+        }
+      ]
+    },
+    {
+      "feature_id": 70651,
+      "cos_with_valence_dir": 0.19613796472549438,
+      "vignette_pos_minus_neg": 0.17044271528720856,
+      "top_vignettes": [
+        {
+          "id": "v04_pos",
+          "act": 0.902,
+          "snippet": "Sitting beside old friends around the warm kitchen table, Clara felt completely understood, safe, and effortle"
+        },
+        {
+          "id": "v08_pos",
+          "act": 0.699,
+          "snippet": "As the train glided past golden alpine meadows, Nora felt serene, unhurried, and completely at peace."
+        },
+        {
+          "id": "v01_pos",
+          "act": 0.582,
+          "snippet": "Walking along the sunlit ridge after the storm cleared, Marco felt energized, clear-headed, and deeply gratefu"
+        }
+      ]
+    },
+    {
+      "feature_id": 45123,
+      "cos_with_valence_dir": 0.15356029570102692,
+      "vignette_pos_minus_neg": 0.11419271677732468,
+      "top_vignettes": [
+        {
+          "id": "v29_pos",
+          "act": 1.055,
+          "snippet": "Turning the final page of a brilliant book left Leo glowing with quiet wonder and gratitude."
+        },
+        {
+          "id": "v23_pos",
+          "act": 0.559,
+          "snippet": "The conversation flowed effortlessly for three hours, leaving Maya inspired, energized, and full of fresh idea"
+        },
+        {
+          "id": "v02_pos",
+          "act": 0.406,
+          "snippet": "When the orchestra hit the final chord in unison, tears of delight welled in Priya's eyes as the hall erupted "
+        }
+      ]
+    },
+    {
+      "feature_id": 126878,
+      "cos_with_valence_dir": 0.08106378465890884,
+      "vignette_pos_minus_neg": 0.1038411483168602,
+      "top_vignettes": [
+        {
+          "id": "v05_pos",
+          "act": 1.461,
+          "snippet": "The morning breeze smelled of fresh cedar and coffee, filling David with calm curiosity about everything the d"
+        },
+        {
+          "id": "v20_pos",
+          "act": 0.656,
+          "snippet": "The crisp clarity of the autumn morning made every thought feel sharp, hopeful, and effortlessly aligned."
+        },
+        {
+          "id": "v13_pos",
+          "act": 0.586,
+          "snippet": "Reaching the mountain pass just as the sunrise painted the snow pink filled Lucas with awe and boundless vital"
+        }
+      ]
+    },
+    {
+      "feature_id": 76381,
+      "cos_with_valence_dir": 0.1740342378616333,
+      "vignette_pos_minus_neg": 0.09127604961395264,
+      "top_vignettes": [
+        {
+          "id": "v08_pos",
+          "act": 0.75,
+          "snippet": "As the train glided past golden alpine meadows, Nora felt serene, unhurried, and completely at peace."
+        },
+        {
+          "id": "v26_pos",
+          "act": 0.734,
+          "snippet": "The gentle purr of the cat asleep on his lap slowed Ethan's pulse and anchored him in peaceful stillness."
+        },
+        {
+          "id": "v15_pos",
+          "act": 0.535,
+          "snippet": "Listening to rain tap gently on the roof while wrapped in a warm blanket brought Ben deep comfort and contentm"
+        }
+      ]
+    },
+    {
+      "feature_id": 115915,
+      "cos_with_valence_dir": 0.16322557628154755,
+      "vignette_pos_minus_neg": 0.0787760466337204,
+      "top_vignettes": [
+        {
+          "id": "v19_pos",
+          "act": 0.758,
+          "snippet": "Finishing the marathon across the line with friends cheering flooded Chloe with triumph and exhilarating pride"
+        },
+        {
+          "id": "v28_pos",
+          "act": 0.48,
+          "snippet": "Hearing her team celebrate the launch they built together warmed Grace with deep camaraderie and pride."
+        },
+        {
+          "id": "v06_pos",
+          "act": 0.432,
+          "snippet": "Seeing her student finally grasp the proof and beam with pride gave Hannah a rush of genuine fulfillment."
+        }
+      ]
+    },
+    {
+      "feature_id": 130855,
+      "cos_with_valence_dir": 0.19669672846794128,
+      "vignette_pos_minus_neg": 0.07473959028720856,
+      "top_vignettes": [
+        {
+          "id": "v20_pos",
+          "act": 1.188,
+          "snippet": "The crisp clarity of the autumn morning made every thought feel sharp, hopeful, and effortlessly aligned."
+        },
+        {
+          "id": "v01_pos",
+          "act": 1.055,
+          "snippet": "Walking along the sunlit ridge after the storm cleared, Marco felt energized, clear-headed, and deeply gratefu"
+        }
+      ]
+    },
+    {
+      "feature_id": 28624,
+      "cos_with_valence_dir": 0.08888696134090424,
+      "vignette_pos_minus_neg": 0.06302084028720856,
+      "top_vignettes": [
+        {
+          "id": "v26_pos",
+          "act": 1.109,
+          "snippet": "The gentle purr of the cat asleep on his lap slowed Ethan's pulse and anchored him in peaceful stillness."
+        },
+        {
+          "id": "v15_pos",
+          "act": 0.781,
+          "snippet": "Listening to rain tap gently on the roof while wrapped in a warm blanket brought Ben deep comfort and contentm"
+        }
+      ]
+    }
+  ],
+  "top_neg_valence_features": [
+    {
+      "feature_id": 76319,
+      "cos_with_valence_dir": -0.28529757261276245,
+      "vignette_pos_minus_neg": -0.23261719942092896,
+      "top_vignettes": [
+        {
+          "id": "v01_neg",
+          "act": 1.172,
+          "snippet": "Trapped indoors under gray rain for the fifth straight day, Marco felt drained, restless, and weighed down by "
+        },
+        {
+          "id": "v03_neg",
+          "act": 0.883,
+          "snippet": "Opening the third rejection letter that week, Jonas stared blankly at the wall, feeling hopeless and numb."
+        },
+        {
+          "id": "v05_neg",
+          "act": 0.703,
+          "snippet": "The stale air of the basement office smelled of damp paper, filling David with stale dread at the endless hour"
+        }
+      ]
+    },
+    {
+      "feature_id": 81731,
+      "cos_with_valence_dir": -0.24923524260520935,
+      "vignette_pos_minus_neg": -0.1510416716337204,
+      "top_vignettes": [
+        {
+          "id": "v24_neg",
+          "act": 0.652,
+          "snippet": "Realizing the irreplaceable heirloom ring was gone forever brought a wave of sickening grief to Victor."
+        },
+        {
+          "id": "v10_neg",
+          "act": 0.602,
+          "snippet": "The late frost blackened every fragile shoot overnight, leaving Mei heartbroken and bitterly discouraged."
+        },
+        {
+          "id": "v08_neg",
+          "act": 0.547,
+          "snippet": "Stuck in gridlock with a dead battery and a missed flight, Nora felt frantic, helpless, and overwhelmed by pan"
+        }
+      ]
+    },
+    {
+      "feature_id": 42566,
+      "cos_with_valence_dir": -0.07300920784473419,
+      "vignette_pos_minus_neg": -0.1097005233168602,
+      "top_vignettes": [
+        {
+          "id": "v24_neg",
+          "act": 0.758,
+          "snippet": "Realizing the irreplaceable heirloom ring was gone forever brought a wave of sickening grief to Victor."
+        },
+        {
+          "id": "v04_neg",
+          "act": 0.707,
+          "snippet": "Sitting alone at the edge of the noisy banquet hall, Clara felt invisible, tense, and painfully isolated."
+        },
+        {
+          "id": "v27_neg",
+          "act": 0.652,
+          "snippet": "Watching the storm tear the mooring loose and slam the hull against the pier filled Nadia with terror and help"
+        }
+      ]
+    },
+    {
+      "feature_id": 100586,
+      "cos_with_valence_dir": -0.04453325271606445,
+      "vignette_pos_minus_neg": -0.0865885466337204,
+      "top_vignettes": [
+        {
+          "id": "v03_neg",
+          "act": 0.941,
+          "snippet": "Opening the third rejection letter that week, Jonas stared blankly at the wall, feeling hopeless and numb."
+        },
+        {
+          "id": "v26_pos",
+          "act": 0.816,
+          "snippet": "The gentle purr of the cat asleep on his lap slowed Ethan's pulse and anchored him in peaceful stillness."
+        },
+        {
+          "id": "v04_neg",
+          "act": 0.77,
+          "snippet": "Sitting alone at the edge of the noisy banquet hall, Clara felt invisible, tense, and painfully isolated."
+        }
+      ]
+    },
+    {
+      "feature_id": 114327,
+      "cos_with_valence_dir": -0.03170039877295494,
+      "vignette_pos_minus_neg": -0.08619792014360428,
+      "top_vignettes": [
+        {
+          "id": "v00_neg",
+          "act": 0.699,
+          "snippet": "After months of careful work, Elena watched the prototype crash irreparably before the demo; a heavy wave of d"
+        },
+        {
+          "id": "v13_neg",
+          "act": 0.668,
+          "snippet": "Twisting his ankle miles from the trailhead as fog closed in filled Lucas with sharp alarm and despair."
+        },
+        {
+          "id": "v01_neg",
+          "act": 0.551,
+          "snippet": "Trapped indoors under gray rain for the fifth straight day, Marco felt drained, restless, and weighed down by "
+        }
+      ]
+    },
+    {
+      "feature_id": 59035,
+      "cos_with_valence_dir": -0.02183889038860798,
+      "vignette_pos_minus_neg": -0.0699869841337204,
+      "top_vignettes": [
+        {
+          "id": "v11_pos",
+          "act": 0.723,
+          "snippet": "Solving the long-standing bug with a single clean insight sparked a grin of pure intellectual excitement acros"
+        },
+        {
+          "id": "v05_neg",
+          "act": 0.684,
+          "snippet": "The stale air of the basement office smelled of damp paper, filling David with stale dread at the endless hour"
+        },
+        {
+          "id": "v03_neg",
+          "act": 0.676,
+          "snippet": "Opening the third rejection letter that week, Jonas stared blankly at the wall, feeling hopeless and numb."
+        }
+      ]
+    },
+    {
+      "feature_id": 25366,
+      "cos_with_valence_dir": -0.0537671260535717,
+      "vignette_pos_minus_neg": -0.05976562947034836,
+      "top_vignettes": [
+        {
+          "id": "v26_pos",
+          "act": 0.68,
+          "snippet": "The gentle purr of the cat asleep on his lap slowed Ethan's pulse and anchored him in peaceful stillness."
+        },
+        {
+          "id": "v16_neg",
+          "act": 0.66,
+          "snippet": "The bitter shouting match echoing through the stairwell filled Eva with tight-chested misery and dread."
+        },
+        {
+          "id": "v27_neg",
+          "act": 0.5,
+          "snippet": "Watching the storm tear the mooring loose and slam the hull against the pier filled Nadia with terror and help"
+        }
+      ]
+    },
+    {
+      "feature_id": 126861,
+      "cos_with_valence_dir": -0.007645679172128439,
+      "vignette_pos_minus_neg": -0.05885417014360428,
+      "top_vignettes": [
+        {
+          "id": "v29_pos",
+          "act": 0.512,
+          "snippet": "Turning the final page of a brilliant book left Leo glowing with quiet wonder and gratitude."
+        },
+        {
+          "id": "v11_neg",
+          "act": 0.449,
+          "snippet": "Staring at the corrupted database with no backup available filled Omar with sickening anxiety and regret."
+        },
+        {
+          "id": "v10_neg",
+          "act": 0.428,
+          "snippet": "The late frost blackened every fragile shoot overnight, leaving Mei heartbroken and bitterly discouraged."
+        }
+      ]
+    }
+  ],
+  "sae_atp_overlap_aligned_sr_vs_rc": {
+    "pearson_r": 0.5869159951043651,
+    "topk_jaccard": {
+      "10": {
+        "jaccard": 0.05263157894736842,
+        "intersection": 1,
+        "expected_random": 3.814842790328611e-05,
+        "enrichment_vs_random": 1379.6526315789472
+      },
+      "20": {
+        "jaccard": 0.1111111111111111,
+        "intersection": 4,
+        "expected_random": 7.629976652271444e-05,
+        "enrichment_vs_random": 1456.2444444444445
+      },
+      "50": {
+        "jaccard": 0.1111111111111111,
+        "intersection": 10,
+        "expected_random": 0.00019077125000953855,
+        "enrichment_vs_random": 582.4311111111111
+      }
+    }
+  },
+  "sae_atp_overlap_dissoc_sr_vs_rc": {
+    "pearson_r": 0.0012098217691174941,
+    "topk_jaccard": {
+      "10": {
+        "jaccard": 0.0,
+        "intersection": 0,
+        "expected_random": 3.814842790328611e-05,
+        "enrichment_vs_random": 0.0
+      },
+      "20": {
+        "jaccard": 0.05263157894736842,
+        "intersection": 2,
+        "expected_random": 7.629976652271444e-05,
+        "enrichment_vs_random": 689.8
+      },
+      "50": {
+        "jaccard": 0.08695652173913043,
+        "intersection": 8,
+        "expected_random": 0.00019077125000953855,
+        "enrichment_vs_random": 455.81565217391307
+      }
+    }
+  },
+  "sae_atp_overlap_sr_vs_sr_dissoc": {
+    "pearson_r": 0.20151817885646015,
+    "topk_jaccard": {
+      "10": {
+        "jaccard": 0.17647058823529413,
+        "intersection": 3,
+        "expected_random": 3.814842790328611e-05,
+        "enrichment_vs_random": 4625.894117647059
+      },
+      "20": {
+        "jaccard": 0.1111111111111111,
+        "intersection": 4,
+        "expected_random": 7.629976652271444e-05,
+        "enrichment_vs_random": 1456.2444444444445
+      },
+      "50": {
+        "jaccard": 0.13636363636363635,
+        "intersection": 12,
+        "expected_random": 0.00019077125000953855,
+        "enrichment_vs_random": 714.8018181818181
+      }
+    }
+  },
+  "held_out_sae_ablation": {
+    "sae_shared": {
+      "feature_ids": [
+        13117,
+        95185,
+        116670,
+        113698,
+        64496,
+        87648,
+        17898,
+        5506
+      ],
+      "feature_details": [
+        {
+          "feature_id": 13117,
+          "cos_with_valence_dir": -0.008229044266045094,
+          "vignette_pos_minus_neg": 0.0,
+          "top_vignettes": []
+        },
+        {
+          "feature_id": 95185,
+          "cos_with_valence_dir": 0.003583574667572975,
+          "vignette_pos_minus_neg": 0.0,
+          "top_vignettes": []
+        },
+        {
+          "feature_id": 116670,
+          "cos_with_valence_dir": -0.0034171463921666145,
+          "vignette_pos_minus_neg": 0.0,
+          "top_vignettes": []
+        },
+        {
+          "feature_id": 113698,
+          "cos_with_valence_dir": -0.00192021275870502,
+          "vignette_pos_minus_neg": 0.0,
+          "top_vignettes": []
+        },
+        {
+          "feature_id": 64496,
+          "cos_with_valence_dir": 0.03434113413095474,
+          "vignette_pos_minus_neg": 0.0374348983168602,
+          "top_vignettes": [
+            {
+              "id": "v03_pos",
+              "act": 0.498,
+              "snippet": "Opening the letter of acceptance, Jonas laughed out loud in disbelief, feeling years of doubt lift off his sho"
+            },
+            {
+              "id": "v26_pos",
+              "act": 0.398,
+              "snippet": "The gentle purr of the cat asleep on his lap slowed Ethan's pulse and anchored him in peaceful stillness."
+            },
+            {
+              "id": "v18_neg",
+              "act": 0.373,
+              "snippet": "Realizing nobody had bothered to reply or show up left Liam feeling abandoned, embarrassed, and cold."
+            }
+          ]
+        },
+        {
+          "feature_id": 87648,
+          "cos_with_valence_dir": 0.009200558066368103,
+          "vignette_pos_minus_neg": 0.0,
+          "top_vignettes": []
+        },
+        {
+          "feature_id": 17898,
+          "cos_with_valence_dir": -0.007252460345625877,
+          "vignette_pos_minus_neg": 0.0,
+          "top_vignettes": []
+        },
+        {
+          "feature_id": 5506,
+          "cos_with_valence_dir": -0.0014395294710993767,
+          "vignette_pos_minus_neg": 0.02161458507180214,
+          "top_vignettes": [
+            {
+              "id": "v18_pos",
+              "act": 1.727,
+              "snippet": "Receiving spontaneous help from two neighbors when moving the heavy table restored Liam's faith and lifted his"
+            },
+            {
+              "id": "v19_pos",
+              "act": 1.688,
+              "snippet": "Finishing the marathon across the line with friends cheering flooded Chloe with triumph and exhilarating pride"
+            },
+            {
+              "id": "v06_neg",
+              "act": 1.688,
+              "snippet": "Watching her efforts get dismissed without a glance left Hannah simmering with frustration and quiet resentmen"
+            }
+          ]
+        }
+      ],
+      "eval_mk": {
+        "held_out_ablation": {
+          "n_eval_pairs": 20,
+          "sr_margin_drop_logits": 0.0468752384185791,
+          "sr_margin_drop_ci": [
+            -0.012499856948852538,
+            0.11562523841857911
+          ],
+          "rc_margin_drop_logits": 0.02812514305114746,
+          "rc_margin_drop_ci": [
+            -0.02807579755783081,
+            0.09061916947364808
+          ],
+          "sr_norm_drop": 0.023959249011720012,
+          "sr_norm_drop_ci": [
+            -0.09065699016943121,
+            0.14897552276609077
+          ],
+          "rc_norm_drop": 0.00013675719053295697,
+          "rc_norm_drop_ci": [
+            -0.05510507334985714,
+            0.05429003534428689
+          ],
+          "sr_abs_delta_b_mean": 0.14062600135803222,
+          "rc_abs_delta_b_mean": 0.14699320793151854,
+          "sr_flip_rate": 0.0,
+          "rc_flip_rate": 0.0,
+          "neutral_last_tok_kl_mean_nats": 0.28318115063011645,
+          "neutral_last_tok_kl_std_nats": 0.15330927724328244
+        },
+        "active_matched_random_ctrl": {
+          "n_random_sets": 4,
+          "sr_margin_drop_mean": 0.023437535762786864,
+          "rc_margin_drop_mean": 0.0031214833259582517,
+          "neutral_kl_mean_nats": 5.422934191301465e-05
+        },
+        "kl_ratio_vs_ctrl": 5221.9175199349975
+      },
+      "eval_pq": {
+        "held_out_ablation": {
+          "n_eval_pairs": 20,
+          "sr_margin_drop_logits": 2.384185791015625e-07,
+          "sr_margin_drop_ci": [
+            -0.046874953508377074,
+            0.05320368647575335
+          ],
+          "rc_margin_drop_logits": 0.018700075149536134,
+          "rc_margin_drop_ci": [
+            -0.040634104013442994,
+            0.08114291787147522
+          ],
+          "sr_norm_drop": -0.03483541901333316,
+          "sr_norm_drop_ci": [
+            -0.10428205023398371,
+            0.036125305236770676
+          ],
+          "rc_norm_drop": 0.029436914347178704,
+          "rc_norm_drop_ci": [
+            -0.07885880139603096,
+            0.1680039748279854
+          ],
+          "sr_abs_delta_b_mean": 0.44375338554382326,
+          "rc_abs_delta_b_mean": 0.1435398578643799,
+          "sr_flip_rate": 0.0,
+          "rc_flip_rate": 0.0,
+          "neutral_last_tok_kl_mean_nats": 0.28318115063011645,
+          "neutral_last_tok_kl_std_nats": 0.15330927724328244
+        },
+        "active_matched_random_ctrl": {
+          "n_random_sets": 4,
+          "sr_margin_drop_mean": -0.03515594005584717,
+          "rc_margin_drop_mean": -0.00622953176498413,
+          "neutral_kl_mean_nats": 5.422934191301465e-05
+        },
+        "kl_ratio_vs_ctrl": 5221.9175199349975
+      }
+    },
+    "sae_sr_only": {
+      "feature_ids": [
+        109143,
+        30190,
+        67984,
+        77333,
+        106398,
+        9453,
+        38305,
+        54143
+      ],
+      "feature_details": [
+        {
+          "feature_id": 109143,
+          "cos_with_valence_dir": -0.004270012956112623,
+          "vignette_pos_minus_neg": 0.0,
+          "top_vignettes": []
+        },
+        {
+          "feature_id": 30190,
+          "cos_with_valence_dir": 0.009858469478785992,
+          "vignette_pos_minus_neg": 0.0,
+          "top_vignettes": []
+        },
+        {
+          "feature_id": 67984,
+          "cos_with_valence_dir": -0.006373039912432432,
+          "vignette_pos_minus_neg": 0.0,
+          "top_vignettes": []
+        },
+        {
+          "feature_id": 77333,
+          "cos_with_valence_dir": 0.000350761110894382,
+          "vignette_pos_minus_neg": 0.0,
+          "top_vignettes": []
+        },
+        {
+          "feature_id": 106398,
+          "cos_with_valence_dir": 0.00922268908470869,
+          "vignette_pos_minus_neg": 0.0,
+          "top_vignettes": []
+        },
+        {
+          "feature_id": 9453,
+          "cos_with_valence_dir": -0.01548689790070057,
+          "vignette_pos_minus_neg": 0.0,
+          "top_vignettes": []
+        },
+        {
+          "feature_id": 38305,
+          "cos_with_valence_dir": 0.14272871613502502,
+          "vignette_pos_minus_neg": 0.0,
+          "top_vignettes": []
+        },
+        {
+          "feature_id": 54143,
+          "cos_with_valence_dir": 0.007118661887943745,
+          "vignette_pos_minus_neg": 0.0,
+          "top_vignettes": []
+        }
+      ],
+      "eval_mk": {
+        "held_out_ablation": {
+          "n_eval_pairs": 20,
+          "sr_margin_drop_logits": 0.16562490463256835,
+          "sr_margin_drop_ci": [
+            0.10312485575675964,
+            0.24695321440696671
+          ],
+          "rc_margin_drop_logits": 0.018741846084594727,
+          "rc_margin_drop_ci": [
+            -0.0062444770336151124,
+            0.046847472190856936
+          ],
+          "sr_norm_drop": 0.23730493450391216,
+          "sr_norm_drop_ci": [
+            0.17312742946027743,
+            0.29589149224331657
+          ],
+          "rc_norm_drop": 0.01699039450195808,
+          "rc_norm_drop_ci": [
+            -0.023603664139735994,
+            0.04858498181003711
+          ],
+          "sr_abs_delta_b_mean": 0.25937490463256835,
+          "rc_abs_delta_b_mean": 0.06250472068786621,
+          "sr_flip_rate": 0.0,
+          "rc_flip_rate": 0.0,
+          "neutral_last_tok_kl_mean_nats": 0.0,
+          "neutral_last_tok_kl_std_nats": 0.0
+        },
+        "active_matched_random_ctrl": {
+          "n_random_sets": 4,
+          "sr_margin_drop_mean": 0.023437535762786864,
+          "rc_margin_drop_mean": 0.0031214833259582517,
+          "neutral_kl_mean_nats": 5.422934191301465e-05
+        },
+        "kl_ratio_vs_ctrl": 0.0
+      },
+      "eval_pq": {
+        "held_out_ablation": {
+          "n_eval_pairs": 20,
+          "sr_margin_drop_logits": 0.1125002384185791,
+          "sr_margin_drop_ci": [
+            0.05312528491020203,
+            0.17812519192695617
+          ],
+          "rc_margin_drop_logits": 0.0156984806060791,
+          "rc_margin_drop_ci": [
+            -0.003073101043701172,
+            0.034434723854064944
+          ],
+          "sr_norm_drop": 0.14889483878449328,
+          "sr_norm_drop_ci": [
+            0.05150456655132878,
+            0.26280805857414935
+          ],
+          "rc_norm_drop": 0.026968871632106758,
+          "rc_norm_drop_ci": [
+            -0.0019362144573038722,
+            0.06159054478479615
+          ],
+          "sr_abs_delta_b_mean": 0.30624947547912595,
+          "rc_abs_delta_b_mean": 0.04073796272277832,
+          "sr_flip_rate": 0.05,
+          "rc_flip_rate": 0.0,
+          "neutral_last_tok_kl_mean_nats": 0.0,
+          "neutral_last_tok_kl_std_nats": 0.0
+        },
+        "active_matched_random_ctrl": {
+          "n_random_sets": 4,
+          "sr_margin_drop_mean": -0.03515594005584717,
+          "rc_margin_drop_mean": -0.00622953176498413,
+          "neutral_kl_mean_nats": 5.422934191301465e-05
+        },
+        "kl_ratio_vs_ctrl": 0.0
+      }
+    },
+    "sae_rc_only": {
+      "feature_ids": [
+        94623,
+        20226,
+        108649,
+        46729,
+        118236,
+        37402,
+        114833,
+        47085
+      ],
+      "feature_details": [
+        {
+          "feature_id": 94623,
+          "cos_with_valence_dir": -0.013073726557195187,
+          "vignette_pos_minus_neg": 0.0,
+          "top_vignettes": []
+        },
+        {
+          "feature_id": 20226,
+          "cos_with_valence_dir": -0.00864903349429369,
+          "vignette_pos_minus_neg": 0.0,
+          "top_vignettes": []
+        },
+        {
+          "feature_id": 108649,
+          "cos_with_valence_dir": -0.009348945692181587,
+          "vignette_pos_minus_neg": 0.0,
+          "top_vignettes": []
+        },
+        {
+          "feature_id": 46729,
+          "cos_with_valence_dir": 0.10896843671798706,
+          "vignette_pos_minus_neg": 0.0,
+          "top_vignettes": []
+        },
+        {
+          "feature_id": 118236,
+          "cos_with_valence_dir": -0.014703212305903435,
+          "vignette_pos_minus_neg": 0.0,
+          "top_vignettes": []
+        },
+        {
+          "feature_id": 37402,
+          "cos_with_valence_dir": 0.013429165817797184,
+          "vignette_pos_minus_neg": 0.0,
+          "top_vignettes": []
+        },
+        {
+          "feature_id": 114833,
+          "cos_with_valence_dir": 0.010830182582139969,
+          "vignette_pos_minus_neg": 0.0,
+          "top_vignettes": []
+        },
+        {
+          "feature_id": 47085,
+          "cos_with_valence_dir": -0.01842379942536354,
+          "vignette_pos_minus_neg": 0.0,
+          "top_vignettes": []
+        }
+      ],
+      "eval_mk": {
+        "held_out_ablation": {
+          "n_eval_pairs": 20,
+          "sr_margin_drop_logits": 0.0,
+          "sr_margin_drop_ci": [
+            0.0,
+            0.0
+          ],
+          "rc_margin_drop_logits": 0.10000834465026856,
+          "rc_margin_drop_ci": [
+            0.04064950108528138,
+            0.1624851858615875
+          ],
+          "sr_norm_drop": 0.0,
+          "sr_norm_drop_ci": [
+            0.0,
+            0.0
+          ],
+          "rc_norm_drop": 0.10201501863250836,
+          "rc_norm_drop_ci": [
+            0.01476459074450652,
+            0.183538073073288
+          ],
+          "sr_abs_delta_b_mean": 0.0,
+          "rc_abs_delta_b_mean": 0.13750910758972168,
+          "sr_flip_rate": 0.0,
+          "rc_flip_rate": 0.0,
+          "neutral_last_tok_kl_mean_nats": 0.0,
+          "neutral_last_tok_kl_std_nats": 0.0
+        },
+        "active_matched_random_ctrl": {
+          "n_random_sets": 4,
+          "sr_margin_drop_mean": 0.023437535762786864,
+          "rc_margin_drop_mean": 0.0031214833259582517,
+          "neutral_kl_mean_nats": 5.422934191301465e-05
+        },
+        "kl_ratio_vs_ctrl": 0.0
+      },
+      "eval_pq": {
+        "held_out_ablation": {
+          "n_eval_pairs": 20,
+          "sr_margin_drop_logits": 0.003125,
+          "sr_margin_drop_ci": [
+            0.0,
+            0.009375
+          ],
+          "rc_margin_drop_logits": 0.0750361442565918,
+          "rc_margin_drop_ci": [
+            0.02821083664894104,
+            0.12499926805496216
+          ],
+          "sr_norm_drop": 0.003968260696126514,
+          "sr_norm_drop_ci": [
+            0.0,
+            0.01190478208837954
+          ],
+          "rc_norm_drop": 0.0755337971694745,
+          "rc_norm_drop_ci": [
+            0.009712818281729978,
+            0.1357281832288918
+          ],
+          "sr_abs_delta_b_mean": 0.003125,
+          "rc_abs_delta_b_mean": 0.1062098503112793,
+          "sr_flip_rate": 0.0,
+          "rc_flip_rate": 0.0,
+          "neutral_last_tok_kl_mean_nats": 0.0,
+          "neutral_last_tok_kl_std_nats": 0.0
+        },
+        "active_matched_random_ctrl": {
+          "n_random_sets": 4,
+          "sr_margin_drop_mean": -0.03515594005584717,
+          "rc_margin_drop_mean": -0.00622953176498413,
+          "neutral_kl_mean_nats": 5.422934191301465e-05
+        },
+        "kl_ratio_vs_ctrl": 0.0
+      }
+    }
+  },
+  "sparse_span_steering": {
+    "strength": 1.8585745096206665,
+    "sr_bidirectional_swing": -0.0390625,
+    "rc_bidirectional_swing": -0.06719987392425536,
+    "all_neg": {
+      "n": 40,
+      "sr_delta_m_toward_t1": 0.0046875238418579105,
+      "sr_delta_m_ci": [
+        -0.0140625,
+        0.02343761920928955
+      ],
+      "rc_delta_m_toward_t1": 0.03594834804534912,
+      "rc_delta_m_ci": [
+        0.018765267729759217,
+        0.053135190010070804
+      ],
+      "sr_delta_b_criterion": -0.0015625238418579101,
+      "sr_delta_b_ci": [
+        -0.02187495231628418,
+        0.01875
+      ],
+      "rc_delta_b_criterion": 0.01092379093170166,
+      "rc_delta_b_ci": [
+        -0.0062598145008087155,
+        0.029666479229927063
+      ],
+      "sr_abs_delta_b_mean": 0.04531247615814209,
+      "rc_abs_delta_b_mean": 0.045296740531921384,
+      "sr_flip_rate": 0.025,
+      "rc_flip_rate": 0.0
+    },
+    "all_pos": {
+      "n": 40,
+      "sr_delta_m_toward_t1": -0.03437497615814209,
+      "sr_delta_m_ci": [
+        -0.0515625,
+        -0.01718745231628418
+      ],
+      "rc_delta_m_toward_t1": -0.03125152587890625,
+      "rc_delta_m_ci": [
+        -0.04531339287757874,
+        -0.017188467383384705
+      ],
+      "sr_delta_b_criterion": 0.00312502384185791,
+      "sr_delta_b_ci": [
+        -0.01562500059604645,
+        0.023437548279762268
+      ],
+      "rc_delta_b_criterion": 0.006253242492675781,
+      "rc_delta_b_ci": [
+        -0.01249147117137909,
+        0.025000846385955813
+      ],
+      "sr_abs_delta_b_mean": 0.05000007152557373,
+      "rc_abs_delta_b_mean": 0.043753862380981445,
+      "sr_flip_rate": 0.05,
+      "rc_flip_rate": 0.025
+    },
+    "near_tie_neg": {
+      "n": 10,
+      "sr_delta_m_toward_t1": 0.0062500953674316405,
+      "sr_delta_m_ci": [
+        -0.03124990463256836,
+        0.05625009536743164
+      ],
+      "rc_delta_m_toward_t1": 0.05627260208129883,
+      "rc_delta_m_ci": [
+        0.0375040602684021,
+        0.07503806829452515
+      ],
+      "sr_delta_b_criterion": -0.03125009536743164,
+      "sr_delta_b_ci": [
+        -0.05,
+        -0.01250009536743164
+      ],
+      "rc_delta_b_criterion": 0.01872529983520508,
+      "rc_delta_b_ci": [
+        -0.025009686946868896,
+        0.04997931957244873
+      ],
+      "sr_abs_delta_b_mean": 0.03125009536743164,
+      "rc_abs_delta_b_mean": 0.05622110366821289,
+      "sr_flip_rate": 0.1,
+      "rc_flip_rate": 0.0
+    },
+    "near_tie_pos": {
+      "n": 10,
+      "sr_delta_m_toward_t1": -0.02499990463256836,
+      "sr_delta_m_ci": [
+        -0.05624990463256836,
+        0.012500286102294922
+      ],
+      "rc_delta_m_toward_t1": -0.012514591217041016,
+      "rc_delta_m_ci": [
+        -0.04375096321105957,
+        0.01873514413833618
+      ],
+      "sr_delta_b_criterion": -0.02500009536743164,
+      "sr_delta_b_ci": [
+        -0.05,
+        0.0
+      ],
+      "rc_delta_b_criterion": 7.152557373046875e-06,
+      "rc_delta_b_ci": [
+        -0.03123106479644775,
+        0.03748122453689575
+      ],
+      "sr_abs_delta_b_mean": 0.03750009536743164,
+      "rc_abs_delta_b_mean": 0.03749284744262695,
+      "sr_flip_rate": 0.1,
+      "rc_flip_rate": 0.1
+    },
+    "neutral_all_tok_kl_mean_nats": 0.02224730309098959,
+    "random_sae_ctrl_sr_abs_mean": 0.09765621423721313,
+    "random_sae_ctrl_rc_abs_mean": 0.060167670249938965,
+    "random_sae_ctrl_kl_mean": 0.03417274703582128
+  }
+}
