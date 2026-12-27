@@ -1370,7 +1370,7 @@ def run_part_e3_lower_controllability_model(
         try:
             with torch.enable_grad():
                 runner.model.zero_grad(set_to_none=True)
-                out = runner.model(**inp)
+                out = runner.model(**inp, use_cache=False)
                 last_logits = out.logits[0, -1, :].float()
                 l1 = torch.logsumexp(last_logits[runner.tokens_1], dim=-1)
                 l2 = torch.logsumexp(last_logits[runner.tokens_2], dim=-1)
