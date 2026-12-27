@@ -761,7 +761,7 @@ def _extract_per_token_vignette_sae_stats(
             h_seq = captured[0]  # [S, D]
             half = max(1, h_seq.shape[0] // 2)
             tok_codes = sae.encode(h_seq[half:].to(sae.w_enc.device))  # [T_half, dict_size]
-            bucket.append(tok_codes.mean(dim=0).cpu().numpy())
+            bucket.append(tok_codes.mean(dim=0).float().cpu().numpy())
     pos_mean = np.mean(pos_codes, axis=0)
     neg_mean = np.mean(neg_codes, axis=0)
     return pos_mean, neg_mean
@@ -864,14 +864,14 @@ def run_part_e1_confound6(
                     def _span_hook(_m: Any, _i: Any, out: Any) -> Any:
                         h = out[0] if isinstance(out, tuple) else out
                         h_f = h.float()
-                        w_e = w_enc_s.to(h.device)
-                        b_e = b_enc_s.to(h.device)
-                        w_d = w_dec_s.to(h.device)
-                        b_d = b_dec_full.to(h.device)
+                        w_e = w_enc_s.to(device=h.device, dtype=torch.float32)
+                        b_e = b_enc_s.to(device=h.device, dtype=torch.float32)
+                        w_d = w_dec_s.to(device=h.device, dtype=torch.float32)
+                        b_d = b_dec_full.to(device=h.device, dtype=torch.float32)
                         pre = (h_f - b_d) @ w_e.T + b_e
                         acts = torch.where(pre > thr, pre, torch.zeros_like(pre))
                         delta_h = acts @ w_d.T
-                        m_t = mask_t.to(h.device).unsqueeze(-1)
+                        m_t = mask_t.to(device=h.device, dtype=torch.float32).unsqueeze(-1)
                         h_new = (h_f - m_t * delta_h).to(h.dtype)
                         return (h_new,) + out[1:] if isinstance(out, tuple) else h_new
 
@@ -929,7 +929,7 @@ def run_part_e1_confound6(
         vig_diff_tok = vig_pos_tok - vig_neg_tok
         val_dir_l = valence_dirs[layer_idx].astype(np.float32)
         val_dir_l = val_dir_l / max(float(np.linalg.norm(val_dir_l)), 1e-12)
-        w_dec_np = sae.w_dec.detach().cpu().numpy()  # [D, dict_size]
+        w_dec_np = sae.w_dec.detach().float().cpu().numpy()  # [D, dict_size]
         w_dec_norms = np.linalg.norm(w_dec_np, axis=0) + 1e-12
         cos_all = (val_dir_l @ w_dec_np) / w_dec_norms
 
@@ -958,10 +958,10 @@ def run_part_e1_confound6(
                         f_ab = sae.encode(h_ab.unsqueeze(0).to(sae.w_enc.device))[0]
                         f_ba = sae.encode(h_ba.unsqueeze(0).to(sae.w_enc.device))[0]
                         active_counts += ((f_ab > 0) | (f_ba > 0)).cpu().numpy().astype(np.int32)
-                        g_sum_f = ((g_ab + g_ba).to(sae.w_dec.device).float()) @ sae.w_dec
+                        g_sum_f = ((g_ab + g_ba).to(device=sae.w_dec.device, dtype=torch.float32)) @ sae.w_dec.float()
                         sgn = 1.0 if m_val >= 0 else -1.0
-                        atp_vec = 0.5 * sgn * g_sum_f * (f_ab - f_ba)
-                        atp_mat[pi] = atp_vec.cpu().numpy()
+                        atp_vec = 0.5 * sgn * g_sum_f * (f_ab.float() - f_ba.float())
+                        atp_mat[pi] = atp_vec.float().cpu().numpy()
         finally:
             runner.tokens_1, runner.tokens_2 = old_t1, old_t2
 
@@ -1362,7 +1362,7 @@ def run_part_e3_lower_controllability_model(
 
         # Enable grad on embeddings to flow cleanly through frozen weights
         emb_handle = runner.model.get_input_embeddings().register_forward_hook(
-            lambda _m, _i, out: out.requires_grad_(True)
+            lambda _m, _i, out: out.detach().requires_grad_(True)
         )
         handles.append(emb_handle)
         for l_i in range(n_layers):
