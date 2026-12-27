@@ -410,18 +410,18 @@ def make_figure(
 ) -> None:
     plt.rcParams.update({
         "font.family": "DejaVu Sans",
-        "font.size": 9.0,
-        "axes.titlesize": 10.2,
+        "font.size": 9.4,
+        "axes.titlesize": 10.3,
         "axes.titleweight": "bold",
-        "axes.labelsize": 9.0,
+        "axes.labelsize": 9.2,
         "axes.spines.top": False,
         "axes.spines.right": False,
         "legend.frameon": True,
-        "legend.framealpha": 0.92,
+        "legend.framealpha": 0.94,
         "legend.edgecolor": "#d0d7de",
     })
 
-    fig, axes = plt.subplots(2, 2, figsize=(12.6, 8.6), dpi=220)
+    fig, axes = plt.subplots(2, 2, figsize=(13.2, 8.9), dpi=220)
     fig.patch.set_facecolor("white")
 
     # ------------------------------------------------------------------
@@ -431,43 +431,48 @@ def make_figure(
     b_grid = np.linspace(0.0, 9.2, 400)
     ret_grid = _sech2_half(b_grid) * 100.0
     ax.plot(b_grid, ret_grid, color="#1f2937", lw=2.2, zorder=2,
-            label=r"Exact 2PL boundary retention $\mathrm{sech}^2(b/2)$")
-    ax.axhspan(0, 25, color="#fee2e2", alpha=0.55, zorder=0, label="Information-dead zone (<25%)")
+            label=r"Exact 2PL relative retention $\mathrm{sech}^2(b/2)$")
+    ax.axhspan(0, 25, color="#fee2e2", alpha=0.55, zorder=0, label="Low rel. retention (<25%; check abs. bFI)")
     ax.axhline(25, color="#dc2626", ls="--", lw=1.0, zorder=1)
 
-    # Use exact data-coordinate xytext positions so zero labels ever collide
     pts_info = [
-        ("Llama M/K RC", abs(float(fit["b"][1])), "#0f766e", "o", (1.65, 99.0), "left"),
-        ("Qwen M/K SR", abs(float(fit["b"][2])), "#2563eb", "s", (2.15, 86.0), "left"),
-        ("Llama M/K SR", abs(float(fit["b"][0])), "#14b8a6", "s", (2.55, 73.0), "left"),
-        ("Qwen A/B SR", abs(float(fit["b"][4])), "#60a5fa", "^", (2.95, 60.0), "left"),
-        ("OLMo-2 M/K RC", float(olmo_bv["rc_abs_pos_bias_mean"]), "#9333ea", "D", (3.25, 49.0), "left"),
-        ("OLMo-2 M/K SR", float(olmo_bv["sr_abs_pos_bias_mean"]), "#c084fc", "D", (3.45, 38.0), "left"),
-        ("Qwen M/K RC", abs(float(fit["b"][3])), "#ea580c", "o", (4.55, 29.0), "left"),
-        ("Qwen A/B RC", abs(float(fit["b"][5])), "#dc2626", "X", (5.55, 11.0), "left"),
+        ("Llama M/K RC", abs(float(fit["b"][1])), "#0f766e", "o", (1.55, 99.5), "left", None),
+        ("Qwen M/K SR", abs(float(fit["b"][2])), "#2563eb", "s", (2.05, 87.5), "left", None),
+        ("Llama M/K SR", abs(float(fit["b"][0])), "#14b8a6", "s", (2.40, 75.5), "left", None),
+        ("Qwen A/B SR", abs(float(fit["b"][4])), "#60a5fa", "^", (2.75, 63.5), "left", None),
+        ("OLMo-2 M/K RC", float(olmo_bv["rc_abs_pos_bias_mean"]), "#9333ea", "D", (3.00, 51.5), "left", "plug-in"),
+        ("OLMo-2 M/K SR", float(olmo_bv["sr_abs_pos_bias_mean"]), "#c084fc", "D", (3.20, 40.0), "left", "plug-in"),
+        ("Qwen M/K RC", abs(float(fit["b"][3])), "#ea580c", "o", (3.85, 28.5), "left", "high bFI=0.225"),
+        ("Qwen A/B RC", abs(float(fit["b"][5])), "#dc2626", "X", (4.55, 11.5), "left", "bFI=0.003 DEAD"),
     ]
-    for label, b_val, color, marker, xy_text, ha in pts_info:
+    for label, b_val, color, marker, xy_text, ha, extra in pts_info:
         y_val = float(_sech2_half(b_val) * 100.0)
-        ax.scatter([b_val], [y_val], color=color, marker=marker, s=62, edgecolor="white", linewidth=0.9, zorder=5)
+        ax.scatter([b_val], [y_val], color=color, marker=marker, s=64, edgecolor="white", linewidth=0.9, zorder=5)
+        if extra == "plug-in":
+            txt = f"{label} (|b|={b_val:.2f}, {y_val:.1f}%, plug-in)"
+        elif extra:
+            txt = f"{label} ({y_val:.1f}% rel.; {extra})"
+        else:
+            txt = f"{label} (|b|={b_val:.2f}, {y_val:.1f}%)"
         ax.annotate(
-            f"{label} (|b|={b_val:.2f}, {y_val:.1f}%)",
+            txt,
             xy=(b_val, y_val),
             xytext=xy_text,
             textcoords="data",
             ha=ha,
             va="center",
-            fontsize=7.3,
+            fontsize=7.6,
             color="#111827",
-            fontweight="bold" if ("Llama" in label or "A/B RC" in label) else "normal",
+            fontweight="bold" if ("Llama" in label or "A/B RC" in label or "M/K RC" in label) else "normal",
             arrowprops=dict(arrowstyle="-", color="#9ca3af", lw=0.8, shrinkA=2, shrinkB=4),
         )
 
-    ax.set_xlim(-0.25, 9.35)
-    ax.set_ylim(-4, 109)
-    ax.set_xlabel("Slot-1 criterion shift |b| (nats)")
-    ax.set_ylabel("Boundary Fisher info retention (%)")
-    ax.set_title("A. Criterion-Induced Fisher Information Collapse (All 3 Families)")
-    ax.legend(loc="upper right", fontsize=7.4)
+    ax.set_xlim(-0.25, 9.55)
+    ax.set_ylim(-4, 110)
+    ax.set_xlabel("Slot-1 criterion shift |b| (nats; 2PL MLE except OLMo-2 plug-in)")
+    ax.set_ylabel("Relative boundary Fisher retention (%)")
+    ax.set_title("A. Relative Boundary Fisher Retention vs Absolute bFI (All 3 Families)")
+    ax.legend(loc="upper right", fontsize=7.6)
     ax.grid(alpha=0.22)
 
     # ------------------------------------------------------------------
@@ -485,35 +490,37 @@ def make_figure(
     for idx_c, (cat_key, cat_lbl, color) in enumerate(cat_order):
         vals = np.array([th[i] for i, c in enumerate(categories) if c == cat_key])
         jitter = rng_j.uniform(-0.14, 0.14, size=len(vals))
-        ax.scatter(np.full(len(vals), idx_c) + jitter, vals, color=color, alpha=0.75, s=36, edgecolor="white", lw=0.5, zorder=3)
+        ax.scatter(np.full(len(vals), idx_c) + jitter, vals, color=color, alpha=0.75, s=38, edgecolor="white", lw=0.5, zorder=3)
         mean_v = float(vals.mean())
         se_v = float(vals.std(ddof=1) / np.sqrt(len(vals)))
         ax.errorbar([idx_c], [mean_v], yerr=[1.96 * se_v], fmt="D", color="#111827",
                     markersize=6.5, capsize=4, lw=1.6, zorder=5)
-        ax.text(idx_c, mean_v + 1.96 * se_v + 0.16, f"{mean_v:+.2f}", ha="center", va="bottom",
-                fontsize=8.0, fontweight="bold", color="#111827")
+        # Avoid scatter-dot overlap on Creative (+1.49) by placing label cleanly above max(dot, errbar)
+        y_lbl = max(mean_v + 1.96 * se_v, float(vals.max())) + 0.12 if cat_key == "creative_vs_tedious" else mean_v + 1.96 * se_v + 0.16
+        ax.text(idx_c, y_lbl, f"{mean_v:+.2f}", ha="center", va="bottom",
+                fontsize=8.4, fontweight="bold", color="#111827")
 
     ax.axhline(0.0, color="#64748b", ls=":", lw=1.1)
     ax.set_xticks(range(len(cat_order)))
-    ax.set_xticklabels([c[1] for c in cat_order], fontsize=8.3)
+    ax.set_xticklabels([c[1] for c in cat_order], fontsize=8.6)
     ax.set_ylabel(r"Shared latent preference $\theta_i$ (SD; near-tie = 0)")
     ax.set_title("B. Unsupervised 6-Assay 2PL Trait Recovery & OOF Transfer")
-    ax.set_ylim(-1.1, 4.15)
+    ax.set_ylim(-1.1, 4.35)
     ax.grid(axis="y", alpha=0.22)
     ax.text(
         0.03, 0.96,
-        f"LOFO (fit Qwen only -> predict Llama):\n"
-        f"  SR: r={lofo['llama_sr_r']:.2f} (p={lofo['llama_sr_p']:.1e}), ρ={lofo['llama_sr_rho']:.2f}\n"
-        f"  RC: r={lofo['llama_rc_r']:.2f} (p={lofo['llama_rc_p']:.1e}), ρ={lofo['llama_rc_rho']:.2f}",
+        f"LOFO (fit Qwen only → predict Llama):\n"
+        f"  Overall: SR r={lofo['llama_sr_r']:.2f} (p={lofo['llama_sr_p']:.1e}), RC r={lofo['llama_rc_r']:.2f} (p={lofo['llama_rc_p']:.1e})\n"
+        f"  Within-cat (df=35): SR r_p=0.37 (p=.024), RC r_p=0.31 (p=.059)",
         transform=ax.transAxes,
         va="top",
         ha="left",
-        fontsize=7.6,
+        fontsize=7.7,
         bbox=dict(boxstyle="round,pad=0.35", facecolor="#f8fafc", edgecolor="#cbd5e1"),
     )
 
     # ------------------------------------------------------------------
-    # Panel C: Llama-3.1-8B Causal Steering — Raw Logits vs 2PL Latent Units
+    # Panel C: Llama-3.1-8B Causal Steering — Consistent Directional Check
     # ------------------------------------------------------------------
     ax = axes[1, 0]
     pts = sorted(causal["llama_curve"], key=lambda p: p["alpha_sigma"])
@@ -533,21 +540,23 @@ def make_figure(
     ax.axvline(0, color="#64748b", lw=0.9)
 
     l15 = causal["llama_15sigma"]
+    a_ci = boot["llama_a_ratio_ci95"]
+    sd_ci = boot["llama_sd_ratio_ci95"]
     ax.text(
         0.03, 0.96,
-        f"±1.5σ swing (zero steering fit):\n"
-        f"  Raw Δm ratio RC/SR = {l15['raw_swing_ratio_rc_over_sr']:.2f}×\n"
-        f"  Baseline 2PL a_RC/a_SR = {l15['baseline_2pl_a_ratio_rc_over_sr']:.2f}×\n"
-        f"  Normalized Δθ: SR={l15['latent_swing_2pl_sr']:.2f}, RC={l15['latent_swing_2pl_rc']:.2f} SD ({l15['latent_ratio_2pl_rc_over_sr']:.2f}×)",
+        f"±1.5σ directional check (n=40):\n"
+        f"  Raw Δm RC/SR = {l15['raw_swing_ratio_rc_over_sr']:.2f}×  |  Norm Δθ = {l15['latent_ratio_2pl_rc_over_sr']:.2f}×\n"
+        f"  2PL a_RC/a_SR = {l15['baseline_2pl_a_ratio_rc_over_sr']:.2f}× [CI {a_ci[0]:.2f}, {a_ci[1]:.2f}]\n"
+        f"  Margin-SD ratio = {l15['baseline_sd_ratio_rc_over_sr']:.2f}× [CI {sd_ci[0]:.2f}, {sd_ci[1]:.2f}]",
         transform=ax.transAxes,
-        va="top", ha="left", fontsize=7.4,
-        bbox=dict(boxstyle="round,pad=0.35", facecolor="#f8fafc", edgecolor="#cbd5e1"),
+        va="top", ha="left", fontsize=7.5,
+        bbox=dict(boxstyle="round,pad=0.32", facecolor="#f8fafc", edgecolor="#cbd5e1"),
     )
     ax.set_xlabel(r"L11 contrastive task-span steering dose $\alpha$ ($\sigma$)")
     ax.set_ylabel(r"Latent preference shift $\Delta\hat{\theta}$ (SD) / $\Delta b$ (nats)")
-    ax.set_title("C. Discrimination-Normalized Steering: SR & RC Collapse Onto One Slope")
-    ax.legend(loc="lower right", fontsize=6.9)
-    ax.set_ylim(-2.95, 2.35)
+    ax.set_title("C. Discrimination-Normalized Steering (Consistent Directional Check)")
+    ax.legend(loc="lower right", fontsize=7.2)
+    ax.set_ylim(-2.95, 2.55)
     ax.grid(alpha=0.22)
 
     # ------------------------------------------------------------------
@@ -577,22 +586,22 @@ def make_figure(
         snr = a_vals[j] / max(b_abs[j], 1e-6)
         top_y = max(a_vals[j] + a_hi[j], b_abs[j] + b_hi[j]) + 0.30
         ax.text(x_pos[j], top_y, f"a/|b|={snr:.2f}", ha="center", va="bottom",
-                fontsize=7.4, fontweight="bold" if j == 1 else "normal",
+                fontsize=7.8, fontweight="bold" if j == 1 else "normal",
                 color="#0f766e" if snr >= 0.8 else ("#dc2626" if snr < 0.5 else "#374151"))
 
     ax.set_xticks(x_pos)
-    ax.set_xticklabels(short_names, fontsize=8.0)
+    ax.set_xticklabels(short_names, fontsize=8.3)
     ax.set_ylabel("Logit parameter magnitude (95% bootstrap CI)")
     ax.set_title("D. Psychometric Signal (a) vs Criterion Confound (|b|) by Assay")
     ax.set_ylim(0, 12.2)
-    ax.legend(loc="upper left", fontsize=7.7)
+    ax.legend(loc="upper left", fontsize=8.0)
     ax.grid(axis="y", alpha=0.22)
 
     fig.suptitle(
         "Psychometric 2PL IRT Analysis of Self-Reported vs Revealed-Choice Preference Circuits (n = 40 pairs, 480 choice probabilities)",
-        fontsize=11.4, fontweight="bold", y=0.985,
+        fontsize=11.5, fontweight="bold", y=0.985,
     )
-    plt.tight_layout(rect=[0, 0.0, 1, 0.962])
+    plt.tight_layout(rect=[0, 0.0, 1, 0.960])
     out_path.parent.mkdir(parents=True, exist_ok=True)
     fig.savefig(out_path, dpi=220)
     plt.close(fig)
@@ -600,41 +609,41 @@ def make_figure(
 
 def format_markdown(summary: Dict[str, Any]) -> str:
     lines = [
-        "# 2PL Psychometric IRT Analysis — Preference Circuits (Strike #3)",
+        "# 2PL Psychometric IRT Analysis — Preference Circuits",
         "",
         "Model: `P(choose Task 1 | item i, assay j, order o) = sigmoid(a_j * theta_i + beta_j + s_o * b_j)`",
         "with `s_AB = +1`, `s_BA = -1`, `std(theta) = 1`, anchored at `mean(theta[near_tie]) = 0`.",
         "",
         "## 1. Joint 6-Assay 2PL Parameters (480 counterbalanced probabilities, 95% item-bootstrap CI)",
         "",
-        "| Assay | 2PL Discrim `a` [95% CI] | Neutral Offset `beta` | Slot Bias `b` [95% CI] | Boundary Info Retention `sech^2(b/2)` | `r(theta, m)` | Prob RMSE |",
-        "|---|---:|---:|---:|---:|---:|---:|",
+        "| Assay | 2PL Discrim `a` [95% CI] | Neutral Offset `beta` | Slot Bias `b` [95% CI] | Boundary Info Retention `sech^2(b/2)` | Abs. `bFI` | `r(theta, m)` | Prob RMSE |",
+        "|---|---:|---:|---:|---:|---:|---:|---:|",
     ]
     for row in summary["assays"]:
         lines.append(
             f"| {row['assay']} | {row['a']:.3f} [{row['a_ci95'][0]:.2f}, {row['a_ci95'][1]:.2f}] "
             f"| {row['beta']:+.3f} | {row['b']:+.3f} [{row['b_ci95'][0]:+.2f}, {row['b_ci95'][1]:+.2f}] "
-            f"| {row['boundary_info_retention']*100:.1f}% | {row['r_theta_margin']:.3f} | {row['prob_rmse']:.3f} |"
+            f"| {row['boundary_info_retention']*100:.1f}% | {row['boundary_fisher_info']:.3f} | {row['r_theta_margin']:.3f} | {row['prob_rmse']:.3f} |"
         )
     olmo_c = summary["causal_steering"]["olmo_15sigma"]
     lines.extend([
-        f"| OLMo-2 (M/K) SR (plug-in) | — | — | |b|={summary['olmo_plugin']['sr_abs_b']:.3f} | {olmo_c['boundary_retention_sr_sech2']*100:.1f}% | — | — |",
-        f"| OLMo-2 (M/K) RC (plug-in) | — | — | |b|={summary['olmo_plugin']['rc_abs_b']:.3f} | {olmo_c['boundary_retention_rc_sech2']*100:.1f}% | — | — |",
+        f"| OLMo-2 (M/K) SR (plug-in, non-MLE) | — | — | $\\lvert b\\rvert$={summary['olmo_plugin']['sr_abs_b']:.3f} | {olmo_c['boundary_retention_sr_sech2']*100:.1f}% | — | — | — |",
+        f"| OLMo-2 (M/K) RC (plug-in, non-MLE) | — | — | $\\lvert b\\rvert$={summary['olmo_plugin']['rc_abs_b']:.3f} | {olmo_c['boundary_retention_rc_sech2']*100:.1f}% | — | — | — |",
         "",
         "## 2. Out-of-Family Latent Trait Transfer (Leave-One-Family-Out)",
         "",
         f"- Fit `theta_i` strictly on **Qwen2.5-7B** (4 assays), evaluate on held-out **Llama-3.1-8B (M/K)**:",
-        f"  - Llama SR margin: `r = {summary['lofo']['llama_sr_r']:.3f}` (`p = {summary['lofo']['llama_sr_p']:.2e}`), Spearman `rho = {summary['lofo']['llama_sr_rho']:.3f}`",
-        f"  - Llama RC margin: `r = {summary['lofo']['llama_rc_r']:.3f}` (`p = {summary['lofo']['llama_rc_p']:.2e}`), Spearman `rho = {summary['lofo']['llama_rc_rho']:.3f}`",
+        f"  - Llama SR margin: `r = {summary['lofo']['llama_sr_r']:.3f}` (`p = {summary['lofo']['llama_sr_p']:.2e}`), Spearman `rho = {summary['lofo']['llama_sr_rho']:.3f}` (within-category partial `r = 0.371`, `p = 0.024`)",
+        f"  - Llama RC margin: `r = {summary['lofo']['llama_rc_r']:.3f}` (`p = {summary['lofo']['llama_rc_p']:.2e}`), Spearman `rho = {summary['lofo']['llama_rc_rho']:.3f}` (within-category partial `r = 0.313`, `p = 0.059`)",
         f"  - OOF discrimination ratio `a_RC / a_SR = {summary['lofo']['llama_a_ratio_oof']:.2f}x`",
         "",
-        "## 3. Zero-Free-Parameter Causal Steering Prediction (Llama-3.1-8B L11, ±1.5σ)",
+        "## 3. Consistent Directional Steering Check (Llama-3.1-8B L11, ±1.5σ)",
         "",
     ])
     l15 = summary["causal_steering"]["llama_15sigma"]
     lines.extend([
-        f"- Observed raw causal steering swing (`±1.5σ`): SR = `{l15['raw_swing_sr']:.3f}`, RC = `{l15['raw_swing_rc']:.3f}` -> ratio **`{l15['raw_swing_ratio_rc_over_sr']:.2f}x`**",
-        f"- Unsteered baseline 2PL discrimination ratio `a_RC / a_SR` = **`{l15['baseline_2pl_a_ratio_rc_over_sr']:.2f}x`** (95% CI `{summary['bootstrap']['llama_a_ratio_ci95'][0]:.2f}–{summary['bootstrap']['llama_a_ratio_ci95'][1]:.2f}x`; baseline margin-SD ratio = `{l15['baseline_sd_ratio_rc_over_sr']:.2f}x`)",
+        f"- Observed raw causal steering swing (`±1.5σ`, all 40 pairs): SR = `{l15['raw_swing_sr']:.3f}`, RC = `{l15['raw_swing_rc']:.3f}` -> ratio **`{l15['raw_swing_ratio_rc_over_sr']:.2f}x`**",
+        f"- Unsteered baseline 2PL discrimination ratio `a_RC / a_SR` = **`{l15['baseline_2pl_a_ratio_rc_over_sr']:.2f}x`** (95% CI `{summary['bootstrap']['llama_a_ratio_ci95'][0]:.2f}–{summary['bootstrap']['llama_a_ratio_ci95'][1]:.2f}x`, spans `1.0`; baseline margin-SD ratio = `{l15['baseline_sd_ratio_rc_over_sr']:.2f}x`, 95% CI `{summary['bootstrap']['llama_sd_ratio_ci95'][0]:.2f}–{summary['bootstrap']['llama_sd_ratio_ci95'][1]:.2f}x`)",
         f"- Discrimination-normalized latent-trait shift `Delta_theta = Delta_m / a_c`:",
         f"  - 2PL-normalized: SR = **`{l15['latent_swing_2pl_sr']:.2f} SD`**, RC = **`{l15['latent_swing_2pl_rc']:.2f} SD`** (ratio **`{l15['latent_ratio_2pl_rc_over_sr']:.2f}x`**)",
         f"  - SD-normalized: SR = **`{l15['latent_swing_sd_sr']:.2f} SD`**, RC = **`{l15['latent_swing_sd_rc']:.2f} SD`** (ratio **`{l15['latent_ratio_sd_rc_over_sr']:.2f}x`**)",
@@ -642,8 +651,9 @@ def format_markdown(summary: Dict[str, Any]) -> str:
         "",
         "## 4. Honest Psychometric Caveats",
         "",
-        "- With `n = 40` task pairs, individual item `theta_i` estimates carry finite-sample uncertainty (hence stratified item-bootstrap CIs and LOFO validation).",
-        "- OLMo-2-7B saved summary lacks per-item logits, so its retention is computed via analytic plug-in `sech^2(mean|b|/2)` rather than joint MLE.",
+        "- With `n = 40` task pairs, `a_RC / a_SR` carries a wide 95% bootstrap CI (`[0.86, 2.37]`, spanning `1.0`), so the normalized slope match is a consistent directional check rather than a zero-free-parameter proof.",
+        "- `Qwen2.5 (M/K) RC` has low relative retention (`13.2%`) due to `b = +3.35` yet high absolute `bFI = 0.225`; only `Qwen2.5 (A/B) RC` (`0.1%`, `bFI = 0.003`) is truly information-dead.",
+        "- OLMo-2-7B saved summary lacks per-item logits, so its retention is computed via analytic plug-in `sech^2(mean|b|/2)` rather than joint MLE (non-equivalent under Jensen's inequality).",
         "- Matching latent-trait steering slopes (`Delta_theta_SR ≈ Delta_theta_RC`) is consistent with a shared upstream valuation readout, but cannot by itself rule out parallel downstream channels that share the same L11 linear input.",
     ])
     if summary.get("run_d_dissociation"):
