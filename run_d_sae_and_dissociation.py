@@ -314,7 +314,7 @@ def run_part_d1_behavioral_dissociation(
     from experiments import build_prompt_text
 
     t0 = time.time()
-    # First 20 contrastive pairs (10 creative_vs_tedious + 5 analytical + 5 meaningful)
+    # First 20 contrastive pairs (10 creative_vs_tedious + 10 analytical_vs_repetitive)
     contrast_pairs = [p for p in TASK_PAIRS if p.category != "near_tie"][:20]
     bos = getattr(runner.tokenizer, "bos_token", None)
 
@@ -770,16 +770,22 @@ def run_part_d2_sae_layer(
     mean_sr_dis = atp_sr_dis.mean(axis=0).astype(np.float64)
 
     def _sae_overlap(a: np.ndarray, b: np.ndarray) -> Dict[str, Any]:
+        n_active = int(np.sum((np.abs(a) > 0) | (np.abs(b) > 0)))
         rep: Dict[str, Any] = {
             "pearson_r": pearson_r(a.tolist(), b.tolist()),
+            "n_active_union": n_active,
             "topk_jaccard": {},
         }
         for k_t in (10, 20, 50):
             j, inter, exp_j = jaccard_topk(a, b, k_t)
+            exp_inter_active = (k_t * k_t) / max(n_active, k_t)
+            exp_j_active = exp_inter_active / max(2.0 * k_t - exp_inter_active, 1e-12)
             rep["topk_jaccard"][str(k_t)] = {
                 "jaccard": j,
                 "intersection": inter,
-                "expected_random": exp_j,
+                "expected_random_full_vocab": exp_j,
+                "expected_random_active": exp_j_active,
+                "enrichment_vs_active_random": j / max(exp_j_active, 1e-12),
                 "enrichment_vs_random": j / max(exp_j, 1e-12),
             }
         return rep

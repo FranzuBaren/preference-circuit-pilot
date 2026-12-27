@@ -181,11 +181,10 @@ def fit_joint_2pl(
     a_s = a * sd
     beta_s = beta + a * mu
 
-    # Ensure positive orientation matches positive preference for Task 1
+    # Ensure positive orientation matches positive preference for Task 1 (exact logit invariance)
     if float(np.corrcoef(th_s, m_mat.mean(axis=1))[0, 1]) < 0:
         th_s = -th_s
-        # keep a_s > 0 by not flipping a_s unless needed; here we check individual sign
-        a_s = np.abs(a_s)
+        a_s = -a_s
 
     # Optionally anchor theta=0 to neutral near_tie items (exact affine reparameterization)
     if anchor_near_tie and categories is not None and any(c == "near_tie" for c in categories):
