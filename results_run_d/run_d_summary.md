@@ -9,7 +9,7 @@
 
 ## Part D2 — Layer `L11` Instruct-SAE (`131,072` features, `295.7s`)
 
-- **Sparse AtP Overlap (Aligned SR vs RC):** `r = 0.265`, Top-20 `3/20` (`1063×` random).
+- **Sparse AtP Overlap (Aligned SR vs RC):** `r = 0.265`, Top-20 `3/20` (`0.96×` active-conditioned random over `129` active features).
 - **Sparse AtP Overlap (Dissociated `SR_duty` vs RC):** `r = -0.145`, Top-20 `1/20`.
 - **Sparse-Feature Task-Span Steering (top-4 pos vs neg SAE features):** SR swing `+0.816` (ctrl `0.494`), RC swing `+0.953` (ctrl `0.820`), neutral KL `0.01512` (ctrl `0.01542`).
 
@@ -24,7 +24,7 @@
 
 ## Part D2 — Layer `L15` Instruct-SAE (`131,072` features, `300.0s`)
 
-- **Sparse AtP Overlap (Aligned SR vs RC):** `r = 0.587`, Top-20 `4/20` (`1456×` random).
+- **Sparse AtP Overlap (Aligned SR vs RC):** `r = 0.587`, Top-20 `4/20` (`2.00×` active-conditioned random over `190` active features).
 - **Sparse AtP Overlap (Dissociated `SR_duty` vs RC):** `r = 0.001`, Top-20 `2/20`.
 - **Sparse-Feature Task-Span Steering (top-4 pos vs neg SAE features):** SR swing `-0.039` (ctrl `0.098`), RC swing `-0.067` (ctrl `0.060`), neutral KL `0.02225` (ctrl `0.03417`).
 
@@ -39,7 +39,7 @@
 
 ## Part D2 — Layer `L19` Instruct-SAE (`131,072` features, `317.2s`)
 
-- **Sparse AtP Overlap (Aligned SR vs RC):** `r = 0.833`, Top-20 `11/20` (`4971×` random).
+- **Sparse AtP Overlap (Aligned SR vs RC):** `r = 0.833`, Top-20 `11/20` (`6.60×` active-conditioned random over `184` active features).
 - **Sparse AtP Overlap (Dissociated `SR_duty` vs RC):** `r = 0.943`, Top-20 `8/20`.
 - **Sparse-Feature Task-Span Steering (top-4 pos vs neg SAE features):** SR swing `+0.014` (ctrl `0.009`), RC swing `-0.017` (ctrl `0.012`), neutral KL `0.02347` (ctrl `0.04805`).
 
