@@ -145,10 +145,18 @@ class WhiteBoxPilotRunner:
             self.tokenizer.pad_token = self.tokenizer.eos_token
         self.tokenizer.padding_side = "left"
 
+        from transformers import PreTrainedModel
+
+        load_kwargs: Dict[str, Any] = {
+            "torch_dtype": torch_dtype,
+            "device_map": device_map,
+        }
+        if hasattr(PreTrainedModel, "set_use_kernels"):
+            load_kwargs["use_kernels"] = False
+
         self.model = AutoModelForCausalLM.from_pretrained(
             model_name,
-            torch_dtype=torch_dtype,
-            device_map=device_map,
+            **load_kwargs,
         )
         self.model.eval()
         self.layers = get_transformer_layers(self.model)
