@@ -100,3 +100,36 @@ def test_preregistration_sha256_deterministic() -> None:
 def test_run_e_module_parses_cleanly() -> None:
     src = (Path(__file__).resolve().parent.parent / "run_e_falsification_strike.py").read_text()
     ast.parse(src)
+
+
+def test_run_e_saved_artifacts_match_prereg_sha256() -> None:
+    import json
+
+    run_e_dir = Path(__file__).resolve().parent.parent / "results_run_e"
+    prereg = json.loads((run_e_dir / "prereg_run_e.json").read_text(encoding="utf-8"))
+    expected_sha = compute_prereg_sha256(build_preregistration_manifest())
+    assert prereg["sha256"] == expected_sha
+    assert prereg["sha256"] == "432b7f2123a1acde0a1a6724eb53375ade44b206754f76a84845675ae64d5d49"
+
+    e1 = json.loads((run_e_dir / "e1_confound6_matched_prefill.json").read_text(encoding="utf-8"))
+    e2 = json.loads((run_e_dir / "e2_sentiment_and_negation.json").read_text(encoding="utf-8"))
+    e3 = json.loads((run_e_dir / "e3_gemma2_9b_replication.json").read_text(encoding="utf-8"))
+
+    # E1: Confound #6 confirmed under matched 'Selection:' prefill
+    assert e1["layers"]["L19"]["overlap_matched_sr_vs_rc"]["pearson_r_active"] > 0.80
+    assert abs(e1["layers"]["L15"]["saved_run_d2_retest_under_matched_prefill"]["sae_rc_only"]["eval_mk_last"]["rc_drop"]) < 0.03
+    assert abs(e1["layers"]["L19"]["saved_run_d2_retest_under_matched_prefill"]["sae_rc_only"]["eval_mk_last"]["rc_drop"]) < 0.03
+
+    # E2: True negation inverts SR sign cleanly; span-localized steering KL < 2.0x
+    assert e2["steer_true_invert_contrast30"]["sr_swing_ci95"][1] < 0.0
+    assert e2["steer_true_invert_neutral20"]["sr_swing_ci95"][1] < 0.0
+    assert e2["span_localized_neutral_steering_kl"]["v_sent_pos_ratio_vs_ctrl"] < 2.0
+    assert e2["span_localized_neutral_steering_kl"]["v_sent_neg_ratio_vs_ctrl"] < 2.0
+
+    # E3: Gemma-2-9B-it (S=0.389) clears both KL gates < 2.0x, replicates AtP r > 0.90 & true negation
+    assert e3["selected_peak_layer"]["passes_kl_2x"] is True
+    assert e3["span_localized_neutral_steering_kl"]["pos_ratio_vs_ctrl"] < 2.0
+    assert e3["span_localized_neutral_steering_kl"]["neg_ratio_vs_ctrl"] < 2.0
+    assert e3["head_atp_overlap"]["pearson_r_active"] > 0.90
+    assert e3["steer_true_invert_contrast30"]["sr_swing_ci95"][1] < 0.0
+
