@@ -989,7 +989,12 @@ def format_run_d_markdown(d1: Dict[str, Any] | None, d2_layers: Dict[int, Dict[s
             [
                 f"## Part D2 — Layer `L{layer_idx}` Instruct-SAE (`{ld['dict_size']:,}` features, `{ld['elapsed_seconds']}s`)",
                 "",
-                f"- **Sparse AtP Overlap (Aligned SR vs RC):** `r = {ov_al['pearson_r']:.3f}`, Top-20 `{ov_al['topk_jaccard']['20']['intersection']}/20` (`{ov_al['topk_jaccard']['20']['enrichment_vs_random']:.0f}×` random).",
+                f"- **Sparse AtP Overlap (Aligned SR vs RC):** `r = {ov_al['pearson_r']:.3f}`, Top-20 `{ov_al['topk_jaccard']['20']['intersection']}/20` "
+                + (
+                    f"(**`{ov_al['topk_jaccard']['20']['enrichment_vs_active_random']:.2f}×` active-pool** over `N_active = {ov_al['n_active_union']}`)."
+                    if "enrichment_vs_active_random" in ov_al["topk_jaccard"]["20"] and "n_active_union" in ov_al
+                    else f"(`{ov_al['topk_jaccard']['20']['enrichment_vs_random']:.0f}×` full-vocab random)."
+                ),
                 f"- **Sparse AtP Overlap (Dissociated `SR_duty` vs RC):** `r = {ov_ds['pearson_r']:.3f}`, Top-20 `{ov_ds['topk_jaccard']['20']['intersection']}/20`.",
                 f"- **Sparse-Feature Task-Span Steering (top-4 pos vs neg SAE features):** SR swing `{st['sr_bidirectional_swing']:+.3f}` (ctrl `{st['random_sae_ctrl_sr_abs_mean']:.3f}`), RC swing `{st['rc_bidirectional_swing']:+.3f}` (ctrl `{st['random_sae_ctrl_rc_abs_mean']:.3f}`), neutral KL `{st['neutral_all_tok_kl_mean_nats']:.5f}` (ctrl `{st['random_sae_ctrl_kl_mean']:.5f}`).",
                 "",

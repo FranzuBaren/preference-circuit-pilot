@@ -7,7 +7,7 @@
 
 A white-box mechanistic interpretability pilot testing whether **stated task preferences (Self-Report, SR)**, **behavioral task choices (Revealed Choice, RC)**, and **coarse lexical valence/sentiment directions** share causal mechanisms across three open-weight instruction-tuned model families (`NousResearch/Meta-Llama-3.1-8B-Instruct` as primary valid family with a low-margin SR caveat, `allenai/OLMo-2-1124-7B-Instruct` as a caveated secondary directional check, and `Qwen/Qwen2.5-7B-Instruct` disqualified by KL), combining **2PL IRT psychometrics**, **benign behavioral dissociation (`SR ≠ RC`)**, and **131k-feature Instruct-SAE sparse attribution & residual-preserving zero-ablation** (`andyrdt/saes-llama-3.1-8b-instruct`).
 
-Implemented with pure PyTorch forward/backward hooks and HuggingFace `transformers`, with offline CPU unit tests (`13/13` passing; pure-Python/NumPy & IRT checks, with PyTorch SAE hook paths verified on GPU/Colab) and 1-click Colab L4/A100 runners.
+Implemented with pure PyTorch forward/backward hooks and HuggingFace `transformers`, with offline CPU unit tests (`15/15` passing; pure-Python/NumPy & IRT checks, with PyTorch SAE hook paths verified on GPU/Colab) and 1-click Colab L4/A100 runners.
 
 ### At-a-Glance Verdict
 
@@ -160,7 +160,7 @@ Using `andyrdt/saes-llama-3.1-8b-instruct` (BatchTopK, `131,072` features per la
 - **1-click Colab — Component AtP localization & held-out dissociation (L4 / A100, ~5 min):** [`colab_component_localization.ipynb`](colab_component_localization.ipynb)
 - **1-click Colab — Chat-templated KL + task-span steering PoC (L4 / A100, ~5 min):** [`colab_span_steering.ipynb`](colab_span_steering.ipynb)
 - **1-click Colab — Bare neutral-text KL check & v2 sweep:** [`colab_kl_control.ipynb`](colab_kl_control.ipynb) | [`colab_v2_replication.ipynb`](colab_v2_replication.ipynb)
-- **CPU-only 2PL IRT analysis, Run D plotting & offline test suite (`13/13` passing):**
+- **CPU-only 2PL IRT analysis, Run D plotting & offline test suite (`15/15` passing):**
 ```bash
 pip install -r requirements.txt
 python3 run_irt_psychometrics.py --run-d-dir results_run_d

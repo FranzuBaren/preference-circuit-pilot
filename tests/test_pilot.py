@@ -638,3 +638,60 @@ def test_irt_psychometrics_pipeline_offline(tmp_path: Path) -> None:
     assert (tmp_path / "irt_out" / "fig_irt_psychometrics.png").exists()
     assert (tmp_path / "irt_out" / "irt_summary.json").exists()
     assert (tmp_path / "irt_out" / "irt_summary.md").exists()
+
+
+def test_fit_joint_2pl_sign_flip_logit_invariance() -> None:
+    """Forcing the negative-correlation orientation branch in fit_joint_2pl must preserve exact logits."""
+    from scipy.special import expit
+    from run_irt_psychometrics import fit_joint_2pl
+
+    rng = np.random.default_rng(123)
+    n_items, n_assays = 24, 4
+    true_th = rng.normal(0.0, 1.0, size=n_items)
+    true_a = np.array([1.2, 0.9, 1.5, 0.7])
+    true_beta = np.array([0.1, -0.2, 0.3, -0.1])
+    true_b = np.array([0.4, 0.2, 1.1, -0.3])
+
+    eta_ab = true_th[:, None] * true_a[None, :] + true_beta[None, :] + true_b[None, :]
+    eta_ba = true_th[:, None] * true_a[None, :] + true_beta[None, :] - true_b[None, :]
+    p_obs = np.stack([expit(eta_ab), expit(eta_ba)], axis=-1)
+    m_pos = 0.5 * (eta_ab + eta_ba)
+
+    fit_pos = fit_joint_2pl(p_obs, m_pos, anchor_near_tie=False)
+    fit_neg = fit_joint_2pl(p_obs, -m_pos, anchor_near_tie=False)
+
+    for sign, fit in [(+1, fit_pos), (-1, fit_neg)]:
+        rec_ab = fit["theta"][:, None] * fit["a"][None, :] + fit["beta"][None, :] + fit["b"][None, :]
+        rec_ba = fit["theta"][:, None] * fit["a"][None, :] + fit["beta"][None, :] - fit["b"][None, :]
+        assert np.allclose(rec_ab, eta_ab, atol=2e-2), f"eta_ab mismatch for sign={sign}"
+        assert np.allclose(rec_ba, eta_ba, atol=2e-2), f"eta_ba mismatch for sign={sign}"
+
+    p_pos = expit(fit_pos["theta"][:, None] * fit_pos["a"][None, :] + fit_pos["beta"][None, :] + fit_pos["b"][None, :])
+    p_neg = expit(fit_neg["theta"][:, None] * fit_neg["a"][None, :] + fit_neg["beta"][None, :] + fit_neg["b"][None, :])
+    assert np.allclose(p_pos, p_neg, atol=1e-3)
+    assert float(np.corrcoef(fit_pos["theta"], fit_neg["theta"])[0, 1]) < -0.999
+
+
+def test_active_conditioned_sae_enrichment_consistency() -> None:
+    """Verify exact L19 Top-20 Jaccard active-pool enrichment (6.60x over N_active=184 vs 4,971x full-131k)."""
+    k = 20
+    inter = 11
+    n_active = 184
+    n_dict = 131072
+    j_obs = inter / (2.0 * k - inter)
+    exp_inter_act = (k * k) / n_active
+    exp_j_act = exp_inter_act / (2.0 * k - exp_inter_act)
+    enr_active = j_obs / exp_j_act
+
+    exp_inter_full = (k * k) / n_dict
+    exp_j_full = exp_inter_full / (2.0 * k - exp_inter_full)
+    enr_full = j_obs / exp_j_full
+
+    assert math.isclose(enr_active, 6.60, abs_tol=0.01)
+    assert math.isclose(enr_full, 4971.0, abs_tol=2.0)
+
+    root = Path(__file__).resolve().parents[1]
+    summary_md = (root / "results_run_d" / "run_d_summary.md").read_text(encoding="utf-8")
+    assert "6.60×" in summary_md
+    assert "184" in summary_md
+
