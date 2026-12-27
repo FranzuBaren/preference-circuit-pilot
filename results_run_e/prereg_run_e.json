@@ -1,0 +1,72 @@
+{
+  "sha256": "432b7f2123a1acde0a1a6724eb53375ade44b206754f76a84845675ae64d5d49",
+  "manifest": {
+    "protocol_version": "run_e_falsification_strike_v1",
+    "models": {
+      "e1_e2_primary": "NousResearch/Meta-Llama-3.1-8B-Instruct",
+      "e1_sae_repo": "andyrdt/saes-llama-3.1-8b-instruct",
+      "e1_sae_layers": [
+        15,
+        19
+      ],
+      "e3_lower_controllability": "unsloth/gemma-2-9b-it",
+      "e3_arXiv_2608_21664_S_llama31_8b": 0.538,
+      "e3_arXiv_2608_21664_S_gemma2_9b": 0.389
+    },
+    "e1_confound6_resolution": {
+      "prefill": "Selection:",
+      "neutral_kl_prefill": "Selection:",
+      "k_features": 8,
+      "k_random_controls": 4,
+      "freq_matched_controls": true,
+      "distinct_seeds_per_set": true,
+      "per_token_vignette_sae_encoding": true,
+      "positions_tested": [
+        "last_matched_prefill",
+        "task_spans"
+      ],
+      "falsification_rule": "PREFILL_INVARIANT_DISSOCIATION_FOUND iff fresh matched-prefill (or task-span) sae_sr_only & sae_rc_only yield target 95% CI > 0 on M/K & unseen P/Q, cross-channel CI spans 0, target \u0394m > |\u0394b| on >=6/8 evals, and matched-prefill neutral KL < 2.0x frequency-matched ctrl; else CONFOUND_6_CONFIRMED_PREFILL_ARTIFACT."
+    },
+    "e2_sentiment_and_true_negation": {
+      "n_neutral_sentiment_pairs": 20,
+      "neutral_pair_ids": [
+        "ns_01",
+        "ns_02",
+        "ns_03",
+        "ns_04",
+        "ns_05",
+        "ns_06",
+        "ns_07",
+        "ns_08",
+        "ns_09",
+        "ns_10",
+        "ns_11",
+        "ns_12",
+        "ns_13",
+        "ns_14",
+        "ns_15",
+        "ns_16",
+        "ns_17",
+        "ns_18",
+        "ns_19",
+        "ns_20"
+      ],
+      "even_split_for_v_pref_perp_sent": "even indices (n=10), Gram-Schmidt orthogonalized to L11 v_sent",
+      "held_out_eval_sets": [
+        "neutral_odd_10",
+        "near_tie_10"
+      ],
+      "steering_alpha_sigma": 1.5,
+      "k_span_controls": 4,
+      "true_negation_prompt": "LESS prefer (zero taxonomic words), all 30 contrastive + 20 neutral pairs",
+      "sign_inversion_criterion": "TRUE_NEGATION_SIGN_INVERSION iff L11 +-1.5 sigma contrastive_span produces SR_true_invert swing < 0 (95% CI < 0) while RC swing > 0 (95% CI > 0)."
+    },
+    "e3_model_selection_confound": {
+      "n_original_pairs": 40,
+      "n_neutral_pairs": 20,
+      "layer_selection_rule": "Among mid layers [L//4 .. 2*L//3] with vignette CV AUROC >= 0.90, pick lowest chat-templated neutral ablation KL ratio (<2.0x K=8 orthogonal ctrl); fallback to lowest KL ratio if none <2.0x (and explicitly flag KL caveat).",
+      "steering_alpha_sigma": 1.5,
+      "atp_split": "even_20 M/K matched-prefill, full network using exact config.head_dim"
+    }
+  }
+}
