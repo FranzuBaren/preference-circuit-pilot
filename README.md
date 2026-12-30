@@ -1,5 +1,16 @@
 # `preference-circuit-pilot`
 
+
+<!-- 60S_HERO_START -->
+## 60-Second Research Summary (4 Open-Weight Families · 2PL IRT · Pre-Registered Run E)
+
+![Preference-Circuit Pilot 60-Second Summary](figures/fig_pref_60s_summary.png)
+
+- **Pre-registered self-falsification (`Run E1`, Llama-3.1-8B):** Matching the final prefill token (`Selection:`) **refuted my own earlier KL-zero 131k-SAE double-dissociation headline** (neutral KL jumped from `0/30` to `18–30/30` nonzero prompts / `2.76–3.19×` ctrl; `sae_rc_only` collapsed to null `0.89×`; L19 active AtP rose to **`r = 0.854`**), while explicit negation (`"LESS prefer"`) inverted SR steering sign in both Llama (`-0.49`) and Gemma-2 (`-0.47`) at `<2×` KL.
+- **Gemma-2-9B (`S = 0.389`) late label-mover confound & SR-vs-RC gap:** Pooled-layer head AtP shows **`Pearson r = 0.935` vs. `Spearman ρ = 0.506`** (`0.43` gap driven by late `pos = -1` label-movers), while L13 steering shifts near-tie SR cleanly above max random orthogonal control (`|Δm| = 0.78 > 0.64`) yet leaves single-token RC well inside orthogonal control noise (`0.10 < 0.45`).
+- **Live 2PL IRT & upfront caveats:** [`run_irt_psychometrics.py`](run_irt_psychometrics.py) computes live within-category partial `r` (`SR 0.371 / RC 0.313`); `Run E Limitations` below explicitly discloses `v_pref_orth` order-counterbalancing, `Selection:` RC baseline collapse (`+0.009`), and why unconstrained multi-token execution + multi-emotion bases are the exact next experiment.
+<!-- 60S_HERO_END -->
+
 [![Offline Verification CI](https://github.com/FranzuBaren/preference-circuit-pilot/actions/workflows/ci.yml/badge.svg)](https://github.com/FranzuBaren/preference-circuit-pilot/actions/workflows/ci.yml)
 [![Technical Note PDF](https://img.shields.io/badge/Technical%20Note-5--Page%20PDF-0f766e.svg)](note_preference_circuit_pilot.pdf)
 
