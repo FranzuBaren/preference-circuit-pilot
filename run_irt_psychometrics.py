@@ -43,7 +43,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 from scipy.optimize import minimize
 from scipy.special import expit
-from scipy.stats import pearsonr, spearmanr
+from scipy.stats import pearsonr, spearmanr, t as t_dist
 
 
 def _sech2_half(b: np.ndarray | float) -> np.ndarray | float:
@@ -249,6 +249,24 @@ def run_lofo_validation(p_obs: np.ndarray, m_mat: np.ndarray, categories: List[s
     r_rc, p_rc = pearsonr(th_qwen, m_mat[:, 1])
     rho_rc, _ = spearmanr(th_qwen, m_mat[:, 1])
 
+    # Exact OLS within-category residualized partial Pearson r and two-sided t-test p (df = N - K - 1)
+    def _within_cat_partial(x: np.ndarray, y: np.ndarray, cats: List[str]) -> Tuple[float, float, int]:
+        xr = x.astype(np.float64).copy()
+        yr = y.astype(np.float64).copy()
+        uniq = sorted(set(cats))
+        for c in uniq:
+            mask = np.array([ci == c for ci in cats], dtype=bool)
+            xr[mask] -= xr[mask].mean()
+            yr[mask] -= yr[mask].mean()
+        r_val, _ = pearsonr(xr, yr)
+        df_val = max(1, len(xr) - len(uniq) - 1)
+        t_stat = float(r_val) * np.sqrt(df_val / max(1.0 - float(r_val) ** 2, 1e-12))
+        p_val = float(2.0 * t_dist.sf(abs(t_stat), df_val))
+        return float(r_val), p_val, int(df_val)
+
+    sr_partial_r, sr_partial_p, partial_df = _within_cat_partial(th_qwen, m_mat[:, 0], categories)
+    rc_partial_r, rc_partial_p, _ = _within_cat_partial(th_qwen, m_mat[:, 1], categories)
+
     # Fit ONLY 1D logistic slope/bias on Llama using fixed out-of-family theta_qwen
     def fit_1d_given_theta(p_ch: np.ndarray, th: np.ndarray) -> Tuple[float, float, float, float]:
         def loss(v):
@@ -274,9 +292,14 @@ def run_lofo_validation(p_obs: np.ndarray, m_mat: np.ndarray, categories: List[s
         "llama_sr_r": float(r_sr),
         "llama_sr_p": float(p_sr),
         "llama_sr_rho": float(rho_sr),
+        "llama_sr_partial_r": sr_partial_r,
+        "llama_sr_partial_p": sr_partial_p,
         "llama_rc_r": float(r_rc),
         "llama_rc_p": float(p_rc),
         "llama_rc_rho": float(rho_rc),
+        "llama_rc_partial_r": rc_partial_r,
+        "llama_rc_partial_p": rc_partial_p,
+        "partial_df": partial_df,
         "llama_sr_a_oof": a_sr_oof,
         "llama_rc_a_oof": a_rc_oof,
         "llama_a_ratio_oof": float(a_rc_oof / max(a_sr_oof, 1e-8)),
@@ -511,7 +534,7 @@ def make_figure(
         0.03, 0.96,
         f"LOFO (fit Qwen only → predict Llama):\n"
         f"  Overall: SR r={lofo['llama_sr_r']:.2f} (p={lofo['llama_sr_p']:.1e}), RC r={lofo['llama_rc_r']:.2f} (p={lofo['llama_rc_p']:.1e})\n"
-        f"  Within-cat (df=35): SR r_p=0.37 (p=.024), RC r_p=0.31 (p=.059)",
+        f"  Within-cat (df={lofo['partial_df']}): SR r_p={lofo['llama_sr_partial_r']:.2f} (p={lofo['llama_sr_partial_p']:.3f}), RC r_p={lofo['llama_rc_partial_r']:.2f} (p={lofo['llama_rc_partial_p']:.3f})",
         transform=ax.transAxes,
         va="top",
         ha="left",
@@ -633,8 +656,8 @@ def format_markdown(summary: Dict[str, Any]) -> str:
         "## 2. Out-of-Family Latent Trait Transfer (Leave-One-Family-Out)",
         "",
         f"- Fit `theta_i` strictly on **Qwen2.5-7B** (4 assays), evaluate on held-out **Llama-3.1-8B (M/K)**:",
-        f"  - Llama SR margin: `r = {summary['lofo']['llama_sr_r']:.3f}` (`p = {summary['lofo']['llama_sr_p']:.2e}`), Spearman `rho = {summary['lofo']['llama_sr_rho']:.3f}` (within-category partial `r = 0.371`, `p = 0.024`)",
-        f"  - Llama RC margin: `r = {summary['lofo']['llama_rc_r']:.3f}` (`p = {summary['lofo']['llama_rc_p']:.2e}`), Spearman `rho = {summary['lofo']['llama_rc_rho']:.3f}` (within-category partial `r = 0.313`, `p = 0.059`)",
+        f"  - Llama SR margin: `r = {summary['lofo']['llama_sr_r']:.3f}` (`p = {summary['lofo']['llama_sr_p']:.2e}`), Spearman `rho = {summary['lofo']['llama_sr_rho']:.3f}` (within-category partial `r = {summary['lofo']['llama_sr_partial_r']:.3f}`, `p = {summary['lofo']['llama_sr_partial_p']:.3f}`, `df = {summary['lofo']['partial_df']}`)",
+        f"  - Llama RC margin: `r = {summary['lofo']['llama_rc_r']:.3f}` (`p = {summary['lofo']['llama_rc_p']:.2e}`), Spearman `rho = {summary['lofo']['llama_rc_rho']:.3f}` (within-category partial `r = {summary['lofo']['llama_rc_partial_r']:.3f}`, `p = {summary['lofo']['llama_rc_partial_p']:.3f}`, `df = {summary['lofo']['partial_df']}`)",
         f"  - OOF discrimination ratio `a_RC / a_SR = {summary['lofo']['llama_a_ratio_oof']:.2f}x`",
         "",
         "## 3. Consistent Directional Steering Check (Llama-3.1-8B L11, ±1.5σ)",
@@ -652,6 +675,7 @@ def format_markdown(summary: Dict[str, Any]) -> str:
         "## 4. Honest Psychometric Caveats",
         "",
         "- With `n = 40` task pairs, `a_RC / a_SR` carries a wide 95% bootstrap CI (`[0.86, 2.37]`, spanning `1.0`), so the normalized slope match is a consistent directional check rather than a zero-free-parameter proof.",
+        "- **Soft deterministic probabilities & Qwen dominance:** Joint 2PL fits soft deterministic choice probabilities across 2 model families where `Qwen2.5-7B` supplies `4/6` assays with `~5x` steeper discrimination `a` (dominating joint `theta_i`; `Gemma-2-9B` excluded from the 6-assay fit); item-level bootstrap ignores within-model assay dependence, and `a_RC / a_SR` is interface-dependent across `Task:` vs. `Selection:` prefills.",
         "- `Qwen2.5 (M/K) RC` has low relative retention (`13.2%`) due to `b = +3.35` yet high absolute `bFI = 0.225`; only `Qwen2.5 (A/B) RC` (`0.1%`, `bFI = 0.003`) is truly information-dead.",
         "- OLMo-2-7B saved summary lacks per-item logits, so its retention is computed via analytic plug-in `sech^2(mean|b|/2)` rather than joint MLE (non-equivalent under Jensen's inequality).",
         "- Matching latent-trait steering slopes (`Delta_theta_SR ≈ Delta_theta_RC`) is consistent with a shared upstream valuation readout, but cannot by itself rule out parallel downstream channels that share the same L11 linear input.",

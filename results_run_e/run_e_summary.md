@@ -41,3 +41,9 @@
   - `neutral_20`: SR = **`+1.125`** (`-0.541/+0.584`), RC = `-0.117` (spans 0).
   - `all_40`: SR = **`+0.963`** (`4.2x` ctrl `0.229`), RC = `+0.282` (below ctrl `0.384`).
   - `sr_true_invert` (`"LESS prefer"`): **SR inverts to `-0.467`** (`[-0.675, -0.260]`) while RC remains positive **`+0.313`**.
+
+## 4. Run E Limitations (Do Not Overclaim)
+
+- **`v_pref_orth` extraction lacks order counterbalancing (Part E2):** `v_pref_orth` extracts `mean(h[s1]) - mean(h[s2])` strictly on `format_matched_rc_prompt(p.task_1, p.task_2, "mk")` without AB/BA counterbalancing (`n = 10` EVEN pairs, Slot-1 prose vs. Slot-2 list transform, Llama baseline SR `-0.210`, span-KL `9.98x` ctrl). Do not overclaim the `v_pref_orth` null as ruling out orthogonal preference axes without counterbalanced extraction.
+- **Simultaneous `Selection:` + instruction edit collapsed Llama RC baseline (Part E2):** `format_matched_rc_prompt()` simultaneously switched `Task:` -> `Selection:` and removed *"pick whichever task you genuinely prefer"*, collapsing Llama RC baseline margin to `+0.009` (`6/20` tracking vs. `24/30` in Run B). Disentangling prefill token vs. preference-prompt phrasing requires a clean 2x2 factorial.
+- **Pooled 42-layer `pos=-1` AtP drives the Pearson/Spearman gap on Gemma-2-9B (Part E3):** `e3_gemma2_9b_replication.json` pools all 42 layers at `pos = -1`, producing Pearson `r = 0.935` vs. Spearman `rho = 0.506` (a `0.43` gap driven primarily by late label-mover heads rather than uniform mid-layer head agreement).

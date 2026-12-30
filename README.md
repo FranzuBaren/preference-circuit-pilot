@@ -150,9 +150,16 @@ To test our four sharpest remaining objections without researcher degrees of fre
 
 ## Remaining Validity Limits & Exact Next-Stage Experiments
 
-1. **Why does matched-prefill RC decouple from SR steering despite `r = 0.935` head AtP overlap?** Run E uncovered a sharp cross-family puzzle: under matched `Selection:` prefill, single-layer task-span valence steering cleanly moves SR (and inverts under `"LESS prefer"`) in both `Llama-3.1-8B` and `Gemma-2-9B`, while matched-prefill RC collapses on Llama (`+1.231 → +0.106` vs. `Task:` prefill) and stays at/below orthogonal controls on Gemma-2 (`+0.191/+0.282` vs. ctrl `0.323/0.384`). The clean Week-1 follow-up is a **2×2 interface factorial** (`Task:` vs. `Selection:` vs. free-form multi-token execution RC × single-layer vs. multi-layer steering) on Gemma-2-9B and Llama-3.1-8B.
-2. **Beyond single-vector valence (`v_pref⊥sent` null):** Because a 1D linear residual orthogonalized to lexical sentiment (`v_pref⊥sent`) produced a null (`+0.031/-0.019`, KL `9.98×`) while `v_sent` steered even lexically neutral pairs and composed through `"LESS prefer"`, test whether task valuation lives in a **low-rank multi-attribute subspace** (e.g., `k=16–64` Gemma Scope / Llama Instruct-SAE features or multi-layer emotion subspaces from Sofroniew et al., 2026) rather than a single orthogonal 1D vector.
-3. **Sample size & free-form execution:** Scale beyond `n = 40` + `20` pairs and single-letter forced-choice interfaces to full executed rollouts with automated task-choice scoring, tightening 2PL `a_RC/a_SR` CIs (`[0.86, 2.37]`) and testing whether Gemma-2's matched-prefill RC resistance persists under unconstrained execution.
+### Run E Limitations (Do Not Overclaim)
+- **`v_pref_orth` extraction lacks order counterbalancing (Part E2):** `v_pref_orth` extracts `mean(h[s1]) - mean(h[s2])` strictly on `format_matched_rc_prompt(p.task_1, p.task_2, "mk")` without AB/BA counterbalancing (`n = 10` EVEN pairs, Slot-1 prose vs. Slot-2 list transform, Llama baseline SR `-0.210`, span-KL `9.98×` ctrl); do not overclaim the `v_pref_orth` null as ruling out orthogonal preference axes without counterbalanced extraction.
+- **Simultaneous `Selection:` + instruction edit collapsed Llama RC baseline (Part E2):** `format_matched_rc_prompt()` simultaneously switched `Task:` → `Selection:` and removed *"pick whichever task you genuinely prefer"*, collapsing Llama RC baseline margin to `+0.009` (`6/20` tracking vs. `24/30` in Run B).
+- **Pooled 42-layer `pos=-1` AtP drives the Pearson/Spearman gap on `Gemma-2-9B` (Part E3):** `e3_gemma2_9b_replication.json` pools all 42 layers at `pos = -1`, producing Pearson `r = 0.935` vs. Spearman `ρ = 0.506` (`0.43` gap driven primarily by late label-mover heads).
+
+### Additional Methodological Scope & Psychometric Caveats
+1. **Single-token forced choice & coarse valence axis:** Run E RC reads `logsumexp(M) - logsumexp(K)` at `pos = -1` (without multi-token verified task execution) and tests a single coarse positive/negative lexical valence axis rather than a multi-emotion basis.
+2. **2PL IRT modeling caveats:** `run_irt_psychometrics.py` fits soft deterministic choice probabilities across 2 model families where `Qwen2.5-7B` supplies `4/6` assays with `~5×` steeper `a` (dominating joint `θ_i`; `Gemma-2-9B` is excluded from the 6-assay fit); item-level bootstrap ignores within-model assay dependence, and `a_RC / a_SR` is interface-dependent across `Task:` vs. `Selection:` prefills.
+3. **Why does matched-prefill RC decouple from SR steering despite `r = 0.935` head AtP overlap?** Under matched `Selection:` prefill, single-layer task-span valence steering cleanly moves SR (and inverts under `"LESS prefer"`) in both `Llama-3.1-8B` and `Gemma-2-9B`, while matched-prefill RC collapses on Llama (`+1.231 → +0.106` vs. `Task:` prefill) and stays at/below orthogonal controls on Gemma-2 (`+0.191/+0.282` vs. ctrl `0.323/0.384`). The clean Week-1 follow-up is a **2×2 interface factorial** (`Task:` vs. `Selection:` vs. free-form multi-token execution RC × single-layer vs. multi-layer steering) on Gemma-2-9B and Llama-3.1-8B.
+4. **Beyond single-vector valence (`v_pref⊥sent` null) & sample size:** Test whether task valuation lives in a **low-rank multi-attribute subspace** (e.g., `k=16–64` Gemma Scope / Llama Instruct-SAE features or multi-layer emotion subspaces from Sofroniew et al., 2026) and scale beyond `n = 40` + `20` pairs to full executed rollouts with automated task-choice scoring, tightening 2PL `a_RC/a_SR` CIs (`[0.86, 2.37]`).
 
 ---
 
@@ -196,3 +203,7 @@ pytest -v
 - Kowalski, M. M., Fonseca Rivera, J., Macar, U., & Africa, D. D. (2026). *Measuring Activation Control in Large Language Models* (`arXiv:2608.21664`).
 - Sofroniew, N., et al. (2026). *Emotion Concepts and their Function in a Large Language Model* (`arXiv:2604.07729`).
 - Bussmann, B., Leask, P., & Nanda, N. (2024). *BatchTopK Sparse Autoencoders* (`arXiv:2412.06410`).
+
+---
+
+*Disclaimer: Independent personal research conducted strictly in a personal capacity on personal time and compute. Views, methodologies, and results do not represent any current or former employer.*

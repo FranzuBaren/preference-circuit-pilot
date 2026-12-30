@@ -1090,6 +1090,14 @@ def run_part_e2_sentiment_and_negation(
     )
 
     # 2. Extract endogenous preference direction from EVEN neutral pairs (task_1 span - task_2 span)
+    # KNOWN LIMITATION (Run E2):
+    # (a) v_pref_orth extracts mean(h[s1]) - mean(h[s2]) strictly on format_matched_rc_prompt(p.task_1, p.task_2, "mk")
+    #     without AB/BA order counterbalancing (n=10, Slot-1 prose vs. Slot-2 list transform; Llama baseline SR -0.210;
+    #     span-KL 9.98x ctrl), so the v_pref_orth null should not be overclaimed as ruling out non-sentiment axes.
+    # (b) format_matched_rc_prompt() simultaneously switched Task: -> Selection: and dropped "pick whichever task you
+    #     genuinely prefer", confounding suffix vs. instruction phrasing and collapsing Llama RC baseline to +0.009 (6/20).
+    # (c) In Part E3 (e3_gemma2_9b_replication.json), full-network AtP pools all 42 layers at pos=-1 (Pearson r=0.935 vs.
+    #     Spearman rho=0.506, a 0.43 gap largely driven by late label-mover heads).
     t1_vecs, t2_vecs = [], []
     for p in neutral_even:
         raw = format_matched_rc_prompt(p.task_1, p.task_2, "mk")

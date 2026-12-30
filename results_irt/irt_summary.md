@@ -19,8 +19,8 @@ with `s_AB = +1`, `s_BA = -1`, `std(theta) = 1`, anchored at `mean(theta[near_ti
 ## 2. Out-of-Family Latent Trait Transfer (Leave-One-Family-Out)
 
 - Fit `theta_i` strictly on **Qwen2.5-7B** (4 assays), evaluate on held-out **Llama-3.1-8B (M/K)**:
-  - Llama SR margin: `r = 0.621` (`p = 1.91e-05`), Spearman `rho = 0.662` (within-category partial `r = 0.371`, `p = 0.024`)
-  - Llama RC margin: `r = 0.488` (`p = 1.40e-03`), Spearman `rho = 0.586` (within-category partial `r = 0.313`, `p = 0.059`)
+  - Llama SR margin: `r = 0.621` (`p = 1.91e-05`), Spearman `rho = 0.662` (within-category partial `r = 0.371`, `p = 0.024`, `df = 35`)
+  - Llama RC margin: `r = 0.488` (`p = 1.40e-03`), Spearman `rho = 0.586` (within-category partial `r = 0.313`, `p = 0.059`, `df = 35`)
   - OOF discrimination ratio `a_RC / a_SR = 1.38x`
 
 ## 3. Consistent Directional Steering Check (Llama-3.1-8B L11, ±1.5σ)
@@ -35,6 +35,7 @@ with `s_AB = +1`, `s_BA = -1`, `std(theta) = 1`, anchored at `mean(theta[near_ti
 ## 4. Honest Psychometric Caveats
 
 - With `n = 40` task pairs, `a_RC / a_SR` carries a wide 95% bootstrap CI (`[0.86, 2.37]`, spanning `1.0`), so the normalized slope match is a consistent directional check rather than a zero-free-parameter proof.
+- **Soft deterministic probabilities & Qwen dominance:** Joint 2PL fits soft deterministic choice probabilities across 2 model families where `Qwen2.5-7B` supplies `4/6` assays with `~5x` steeper discrimination `a` (dominating joint `theta_i`; `Gemma-2-9B` excluded from the 6-assay fit); item-level bootstrap ignores within-model assay dependence, and `a_RC / a_SR` is interface-dependent across `Task:` vs. `Selection:` prefills.
 - `Qwen2.5 (M/K) RC` has low relative retention (`13.2%`) due to `b = +3.35` yet high absolute `bFI = 0.225`; only `Qwen2.5 (A/B) RC` (`0.1%`, `bFI = 0.003`) is truly information-dead.
 - OLMo-2-7B saved summary lacks per-item logits, so its retention is computed via analytic plug-in `sech^2(mean|b|/2)` rather than joint MLE (non-equivalent under Jensen's inequality).
 - Matching latent-trait steering slopes (`Delta_theta_SR ≈ Delta_theta_RC`) is consistent with a shared upstream valuation readout, but cannot by itself rule out parallel downstream channels that share the same L11 linear input.
