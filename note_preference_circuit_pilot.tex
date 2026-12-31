@@ -1,0 +1,183 @@
+\documentclass[10pt, letterpaper]{article}
+\usepackage[letterpaper, left=0.74in, right=0.74in, top=0.58in, bottom=0.60in]{geometry}
+\usepackage[table,svgnames]{xcolor}
+\usepackage{fontspec}
+\usepackage{amsmath, amssymb}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{float}
+\usepackage{graphicx}
+\usepackage{titlesec}
+\usepackage{enumitem}
+\usepackage{microtype}
+\usepackage{caption}
+\usepackage{tikz}
+\usepackage{needspace}
+\usepackage[most]{tcolorbox}
+\usepackage[hidelinks, colorlinks=true, urlcolor=brick, citecolor=brick, linkcolor=brick]{hyperref}
+
+\definecolor{paper}{HTML}{FBFCFE}
+\definecolor{ink}{HTML}{16202E}
+\definecolor{brick}{HTML}{1D4ED8}
+\definecolor{brickdk}{HTML}{1E3A8A}
+\definecolor{muted}{HTML}{596577}
+\definecolor{rulewarm}{HTML}{D5E1F2}
+\definecolor{absbg}{HTML}{EEF4FD}
+\definecolor{tilebg}{HTML}{EDF3FD}
+\definecolor{headbg}{HTML}{E4EDF9}
+\definecolor{zebra}{HTML}{F3F8FD}
+\definecolor{goodbg}{HTML}{E2EEE4}\definecolor{goodtx}{HTML}{1F7A52}
+\definecolor{amberbg}{HTML}{F4E8CF}\definecolor{ambertx}{HTML}{956517}
+\definecolor{badbg}{HTML}{F3E1DC}\definecolor{badtx}{HTML}{A4382A}
+
+\pagecolor{paper}\color{ink}
+
+\setmainfont{Lora}[Path=assets/fonts/, Extension=.ttf, UprightFont=Lora-Regular, BoldFont=Lora-Bold, ItalicFont=Lora-Italic, BoldItalicFont=Lora-BoldItalic]
+\newfontfamily\semi{Lora}[Path=assets/fonts/, Extension=.ttf, UprightFont=Lora-SemiBold, BoldFont=Lora-Bold, ItalicFont=Lora-SemiBoldItalic, BoldItalicFont=Lora-BoldItalic]
+\setmonofont{Anonymous Pro}[Scale=0.86]
+\newfontfamily\sans{Inter}
+\newfontfamily\sanssemi{Inter SemiBold}
+
+\setlength{\parindent}{0pt}\setlength{\parskip}{3.0pt}\linespread{1.05}
+\captionsetup{font={footnotesize,color=muted}, labelfont={bf,color=ink}, labelsep=period, skip=3pt}
+
+\newcommand{\seclabel}[1]{{\sanssemi\fontsize{6.8}{8}\selectfont\color{brick}\addfontfeatures{LetterSpace=18.0}\MakeUppercase{#1}}}
+\titleformat{\section}{\semi\fontsize{11.5}{14}\selectfont\color{ink}}{}{0em}{}
+\titlespacing*{\section}{0pt}{5pt}{3pt}
+\newcommand{\sect}[2]{\Needspace*{5\baselineskip}\vspace{6pt}\seclabel{#1}\vspace{-1pt}\section*{#2}}
+
+\newcommand{\fn}[1]{{\ttfamily\footnotesize\color{brickdk}#1}}
+\newtcbox{\pill}[1][good]{on line, boxrule=0pt, boxsep=0pt, left=3pt, right=3pt, top=1pt, bottom=1pt, arc=2.4pt, colback=#1, fontupper=\sanssemi\fontsize{6.4}{7}\selectfont}
+\newcommand{\pass}[1]{{\pill[goodbg]{\textcolor{goodtx}{#1}}}}
+\newcommand{\caut}[1]{{\pill[amberbg]{\textcolor{ambertx}{#1}}}}
+\newcommand{\miss}[1]{{\pill[badbg]{\textcolor{badtx}{#1}}}}
+
+\newcommand{\meta}[2]{{\sanssemi\fontsize{6.3}{7}\selectfont\color{brick}\addfontfeatures{LetterSpace=10.0}\MakeUppercase{#1}}\hspace{4pt}{\ttfamily\fontsize{7.5}{8}\selectfont\color{ink}#2}}
+\newcommand{\divr}{\hspace{7pt}\textcolor{rulewarm}{\rule[-0.45ex]{0.4pt}{1.7ex}}\hspace{7pt}}
+\newcommand{\kptf}[1]{\tikz[baseline=(c.base)]{\node[fill=brick,circle,inner sep=0pt,minimum size=14pt,text=white,font=\sanssemi\fontsize{8.5}{8.5}\selectfont](c){#1};}}
+\newcommand{\msgcard}[3]{\begin{tcolorbox}[enhanced,nobeforeafter,width=\linewidth,height=3.55cm,boxrule=0pt,colback=tilebg,arc=3pt,left=10pt,right=9pt,top=7pt,bottom=6pt,valign=top,borderline west={2.2pt}{0pt}{brick}]
+  {\kptf{#1}}\\[4pt]{\semi\fontsize{9.2}{10.4}\selectfont\color{ink}#2}\\[3pt]{\fontsize{7.9}{9.2}\selectfont\color{muted}#3\par}\end{tcolorbox}}
+
+\begin{document}
+\fontsize{9}{12}\selectfont
+
+{\color{ink}\hrule height 0.9pt}
+\vspace{7pt}
+{\sanssemi\fontsize{7.3}{9}\selectfont\color{brick}\addfontfeatures{LetterSpace=18.0}\MakeUppercase{Technical Research Note \;\textperiodcentered\; Mechanistic Interpretability \;\textperiodcentered\; Pre-Registered Falsification}}
+
+\vspace{5pt}
+{\semi\fontsize{18}{22}\selectfont\color{ink} A Model's Words and Its Choices Run on Different Circuits\par}
+\vspace{3pt}
+{\itshape\fontsize{11.5}{14.5}\selectfont\color{brick} Self-report and revealed choice share a model's valence circuitry, until a single token at the decision point pulls them apart.\par}
+
+\vspace{7pt}
+{\fontsize{10}{13.6}\selectfont
+When an instruction-tuned model says it prefers Task 1 and then picks Task 1 when forced to execute one, do both behaviours run on the same internal circuit? Across four open-weight families, a pre-registered falsification strike, 2PL item-response theory, and 131k-feature sparse autoencoders, I find a shared valence core that dissociates only at the decision interface, and I log the six measurement confounds that each nearly manufactured a false result.\par}
+
+\vspace{7pt}
+{\semi\fontsize{9}{11}\selectfont\color{ink} Francesco Orsi, PhD}\;{\color{muted}\fontsize{8.6}{11}\selectfont\textperiodcentered\; Independent AI Safety Researcher, Switzerland \;\textperiodcentered\; December 27, 2026 \;\textperiodcentered\; Pilot Study}
+
+\vspace{8pt}
+{\color{rulewarm}\hrule height 0.4pt}\vspace{5pt}
+{\raggedright\setlength{\baselineskip}{15pt}%
+\meta{Code}{github.com/FranzuBaren/preference-circuit-pilot}\divr\meta{Families}{4 open-weight}\divr\meta{Pre-reg SHA-256}{432b7f21...}\divr\meta{Tests}{23/23 CI}\par}
+\vspace{5pt}{\color{rulewarm}\hrule height 0.4pt}
+
+\vspace{9pt}
+\begin{tcolorbox}[enhanced,boxrule=0pt,colback=absbg,arc=4pt,left=13pt,right=12pt,top=8pt,bottom=8pt,borderline west={2.8pt}{0pt}{brick}]
+\seclabel{Abstract}\vspace{3pt}\par
+{\fontsize{8.6}{11.2}\selectfont
+When a model reports preferring Task~1 (self-report, SR) and selects Task~1 when forced (revealed choice, RC), do both share internal circuitry with a linear valence direction, or do apparent dissociations come from measurement confounds? I audit localization, psychometric validity, and causal dissociation across four open-weight families, using pure-PyTorch hooks on 40 benign task pairs plus 20 lexically neutral ones, 30 valence vignettes, a joint 6-assay 2PL IRT model, 131k-feature instruct-SAEs, and a SHA-256 pre-registered falsification strike. The valence core is \emph{shared}: full-network attention-head attribution overlaps across three architectures (Llama $r=0.922$, Gemma-2 $r=0.935$, OLMo-2 $r=0.844$), and true preference negation (``LESS prefer'') cleanly inverts SR steering in both KL-valid families ($-0.487$ Llama, $-0.467$ Gemma-2) while RC stays positive. The dissociation is \emph{interface-gated}: replacing an execution-primed \fn{Task:} prefill with a matched \fn{Selection:} prefill attenuates RC steering $11\times$ on Llama ($+1.231\!\to\!+0.106$) while SR steering stays strong, and it collapsed an apparent SAE double-dissociation to null in the pre-registered strike, confirming it was a prefill artifact. Along the way, six confounds, from alphabetical-label priming to high-norm KL explosions, each nearly produced a spurious dissociation, and are caught and logged.\par}
+\end{tcolorbox}
+
+\vspace{10pt}
+\seclabel{Key findings}\vspace{4pt}
+
+\noindent\begin{minipage}[t]{0.317\textwidth}\msgcard{1}{A shared circuit, not two.}{Self-report and revealed choice overlap at $r=0.92$ across 1,024 attention heads and invert together under true preference negation; one valence direction steers both.}\end{minipage}\hfill
+\begin{minipage}[t]{0.317\textwidth}\msgcard{2}{Split at the decision token.}{Matching the final prefill token attenuates revealed-choice steering $11\times$ while self-report stays strong, isolating an interface-gated dissociation as the target.}\end{minipage}\hfill
+\begin{minipage}[t]{0.317\textwidth}\msgcard{3}{Six confounds that faked it.}{Label priming, KL explosions, and a prefill artifact each manufactured a spurious split; a pre-registered SHA-256 strike killed the sharpest one.}\end{minipage}
+
+\sect{Section 1}{The question, and the decision interface}
+To separate preference circuits from refusal and safety machinery, I evaluate 40 strictly benign task pairs (creative-vs-tedious, analytical-vs-clerical, meaningful-vs-sisyphean, and balanced near-ties) and 30 lexically disjoint valence vignettes. Each pair is read in both counterbalanced orders, decomposing the two-label log-odds into an order-debiased preference margin $m=\tfrac12(\delta_{12}-\delta_{21})$ and a slot-1 criterion shift $b=\tfrac12(\delta_{12}+\delta_{21})$, the signal-detection split that separates a genuine preference from a position bias. Three pre-causal gates must pass before any circuit claim: greedy argmax tracking ($|m|>|b|$) with executed spot-checks; neutral-text forward KL against orthogonal control vectors; and split-half selection on even pairs tested on held-out odd pairs under unseen labels. These gates do real work: only Llama-3.1-8B and Gemma-2-9B-it clear both psychometric retention and ablation KL below $2\times$, while Qwen2.5-7B is KL-disqualified (\fn{L12} at $27.26\times$) and OLMo-2-7B is a caveated secondary check.
+
+\sect{Section 2}{Psychometrics and confound-free steering}
+I fit a joint 2PL item-response model across all 40 pairs and 6 assays (480 choice probabilities, 8.3 observations per parameter), relating each item's latent valence $\theta_i$ to per-assay discrimination $a_j$ and criterion $b_j$. At the decision boundary, a slot-1 bias $b$ reduces relative Fisher information by the exact factor $\mathrm{sech}^2(b/2)$: Llama retains \pass{83.1\%} (SR) and \pass{95.3\%} (RC), whereas Qwen A/B RC is truly dead at \miss{0.1\%} ($b=+8.04$). Unsupervised $\theta_i$ recovers the category ordering (near-tie $0.00 <$ analytical $+1.01 <$ creative $+1.49 <$ meaningful $+1.85$) and transfers out-of-family (Qwen$\to$Llama $r=0.62/0.49$). On balanced near-tie pairs, steering the valence direction $\pm1.5\sigma$ at task spans yields symmetric $1{:}1$ control, SR $-0.375/+0.369$ and RC $-0.600/+0.631$ with 40--50\% sign flips and $\Delta b\approx0$, so the shift is a genuine preference move, not a criterion nudge.
+
+\begin{figure}[H]
+\centering\includegraphics[width=0.94\textwidth]{results_irt/fig_irt_psychometrics.png}
+\caption{Joint 2PL IRT across three families (40 pairs, 480 probabilities). \textbf{(A)} exact relative retention $\mathrm{sech}^2(b/2)$ places Llama in the high-retention band ($>83\%$) while Qwen A/B RC is dead ($0.1\%$); Qwen M/K RC keeps high absolute information despite low relative retention. \textbf{(B)} unsupervised $\theta_i$ orders categories and transfers out-of-family. \textbf{(C)} dividing Llama's margin shift by baseline discrimination aligns SR and RC slopes with $\Delta b\approx0$ inside $\pm1.5\sigma$. \textbf{(D)} signal-to-confound ratio $a/|b|$ with 95\% bootstrap intervals.}
+\end{figure}
+
+Across all 1,024 attention heads, symmetric attribution patching shows high SR--RC overlap on Llama ($r=0.922$, 9/10 top-10) and OLMo-2 ($r=0.844$). Restricting to positive-only, margin-normalized attribution in the middle layers removes suppressor reversals and shows strong label-invariance ($r=0.98$ SR, $0.99$ RC), yet a residual KL and criterion shifts exceeding margin drops motivate a sparse decomposition.
+
+\sect{Section 3}{Run D: a benign dissociation, and 131k sparse features}
+On aligned prompts, SR and RC agree on 77.5\% of pairs. Introducing two benign SR framings (reporting the methodical task, or taxonomic ``more clerical'' wording) while keeping RC fixed dissociates SR${}<0$ from RC${}>0$ on \textbf{14/20} pairs, i.e.\ every pair that started with RC${}>0$. Under task-span steering, RC stays strong ($+2.04$, $7.7\times$) while SR shrinks toward the noise floor ($+0.17$), with 0\% SR flips. Decomposing with 131k-feature BatchTopK instruct-SAEs under residual-preserving zero-ablation, aligned SR$\leftrightarrow$RC feature overlap climbs with depth ($r=0.27\!\to\!0.59\!\to\!0.83$ at \fn{L11/L15/L19}) and the dissociated pair re-converges only at \fn{L19} ($r=+0.94$), locating downstream answer selection. But the forensic audit flags three caveats, the sharpest being that the ``KL-zero'' low-firing sets never see the \fn{Answer:}/\fn{Task:} prefill the live task uses, so their apparent cleanliness is an artifact of the neutral probe, exactly the objection the pre-registered strike was built to test.
+
+\begin{figure}[H]
+\centering\includegraphics[width=0.94\textwidth]{results_run_d/fig_run_d_supreme.png}
+\caption{Run D on Llama-3.1-8B. \textbf{(A)} on the slice where every RC${}>0$ pair dissociates, $\pm1.5\sigma$ steering preserves RC ($+2.04/+2.00$) while SR drops to $+0.34/+0.17$ under taxonomic framing (0\% flips). \textbf{(B)} 131k-feature overlap converges for aligned SR$\leftrightarrow$RC (\fn{L19} enrichment $6.6\times$) but diverges early and re-converges at \fn{L19} under the dissociating framing. \textbf{(C)} unseen-label ablation across the low-KL sets ($|\Delta b|>\Delta m$ on 7/8). \textbf{(D)} raw last-token neutral KL, including the two KL-failed sets.}
+\end{figure}
+
+\sect{Section 4}{Run E: the pre-registered falsification strike}
+To stress the four sharpest objections without researcher degrees of freedom, I locked a pre-registration manifest (SHA-256 \fn{432b7f21...}) before any GPU run and executed three falsification checks.
+
+\begin{table}[H]
+\centering\footnotesize
+\caption{Pre-registered falsification ledger. Each test names its target metric, the observed result, and the calibrated verdict, set before execution.}
+\vspace{2pt}\setlength{\tabcolsep}{6pt}\renewcommand{\arraystretch}{1.25}
+\rowcolors{2}{zebra}{paper}
+\begin{tabular}{@{}p{3.0cm}p{6.7cm}l@{}}
+\rowcolor{headbg}
+\textbf{Pre-registered test} & \textbf{Observed result [95\%]} & \textbf{Verdict} \\
+E1: Confound \#6 (\fn{Selection:}) & Saved RC-only SAE ${}\to$ null ($+0.006/+0.009$); \fn{L15} SR-only KL $64.4\times$; \fn{L19} active $r=0.854$ & \miss{\#6 KILLED} \\
+E2a: Neutral pairs + span-KL & $v_{\text{sent}}$ SR $+0.656$ ($8.1\times$, span-KL $1.62$--$1.79\times$); $v_{\text{pref}\perp\text{sent}}$ null ($+0.03$) & \pass{SPAN-KL PASS} \\
+E2b: True negation (Llama) & ``LESS prefer'' SR $-0.487$ (RC stays $+0.121$) & \pass{INVERSION} \\
+E3a: Gemma-2 KL \& AtP & abl KL $1.66\times$; steer KL $1.54$--$1.58\times$; 672-head $r=0.935$ & \pass{2ND KL-VALID} \\
+E3b: Gemma-2 steer \& negation & near-tie SR $+1.553$ / RC $+0.191$ ($\le$ctrl); invert SR $-0.467$ & \caut{RC DISSOCIATES} \\
+\end{tabular}
+\end{table}
+
+Run E resolves the two biggest vulnerabilities and sharpens the puzzle. Matching the final prefill token killed Run D2's apparent double dissociation, confirming the Confound \#6 warning before any overclaim, and cleared Llama's span-steering KL gate. Replicating on lower-controllability Gemma-2-9B-it ($S=0.389$ vs.\ Llama $0.538$) shows the shared valence core, head overlap, neutral-pair steering, and true-negation inversion are not artifacts of Llama's top steerability, yet matched-prefill RC stays at or below orthogonal controls in Gemma-2 and attenuates $11\times$ on Llama, pinpointing interface-gated RC coupling as the exact next target.
+
+\begin{figure}[H]
+\centering\includegraphics[width=0.96\textwidth]{results_run_e/fig_run_e_falsification.png}
+\caption{Run E pre-registered falsification strike. \textbf{(A)} E1 kills the apparent KL-zero double dissociation under matched \fn{Selection:} prefill; active attribution rises to $r=0.854$. \textbf{(B)} E2 on Llama: span-steering KL clears $<2\times$, the valence direction steers neutral pairs ($+0.66$) and inverts under ``LESS prefer'' ($-0.49$), while the sentiment-orthogonal 1D residual is null. \textbf{(C)} E3 on Gemma-2: a second KL-valid family replicates SR steering and negation inversion while matched-prefill RC dissociates. \textbf{(D)} four-family KL gate and three-family head-attribution replication.}
+\end{figure}
+
+\sect{Section 5}{The audit ledger: six confounds caught}
+Mechanistic studies of model preferences are unusually vulnerable to artifacts that masquerade as circuit dissociation. All six are logged with their calibrated read.
+
+\begin{table}[H]
+\centering\footnotesize
+\setlength{\tabcolsep}{6pt}\renewcommand{\arraystretch}{1.22}
+\rowcolors{2}{zebra}{paper}
+\begin{tabular}{@{}p{0.3cm}p{3.5cm}p{6.1cm}l@{}}
+\rowcolor{headbg}
+\textbf{\#} & \textbf{Confound} & \textbf{Resolution and calibrated read} & \textbf{} \\
+1 & Alphabetical label priming & Reverse-alphabetical labels clear Llama RC (95.3\% ret.) and Gemma-2 ($\kappa=0.725$); margin-matched null & \pass{CAUGHT} \\
+2 & High-norm KL explosion & Disqualified Qwen \fn{L12} ($27.26\times$); two families pass both gates $<2\times$ & \pass{CAUGHT} \\
+3 & Uniform-steering saturation & Task-span $\pm1.5\sigma$ on near-ties gives symmetric $1{:}1$ shifts in both families & \pass{CAUGHT} \\
+4 & Unnormalized suppressor heads & Positive-only margin-norm cuts KL $4.4\times$; matched-prefill \fn{L19} passes with $|\Delta b|\approx\Delta m$ & \pass{CAUGHT} \\
+5 & Criterion pinning as split & OLMo-2's RC${}>$SR swing tracks SR pinning, not a circuit split; kept as caveated check & \caut{CAVEAT} \\
+6 & Decision-token prefill artifact & Pre-registered E1: the apparent double dissociation was prefill syntax; active $r=0.854$ & \miss{KILLED} \\
+\end{tabular}
+\end{table}
+
+\sect{Section 6}{What survives, and the next experiment}
+Two architectures with distinct controllability clear both KL gates, replicate head-level attribution overlap, steer symmetrically on neutral pairs, and invert cleanly under true preference negation while RC stays positive: a shared, KL-valid valence core with semantic-negation composition. Three things died cleanly, with no spin: the SAE double dissociation (falsified by E1), a 1D sentiment-orthogonal direction (null), and the execution-primed RC margin under a matched prefill. The sharp residual, that matched-prefill RC resists the same steering SR obeys, defines the Week-1 target: a $2\times2$ interface factorial (\fn{Task:} vs.\ \fn{Selection:} vs.\ free-form execution $\times$ single- vs.\ multi-layer steering) across Llama and Gemma-2, to decide whether lower-controllability RC resistance is a genuine SR--RC dissociation or prefill-gated readout suppression.
+
+\textbf{Reproducibility.}\; Independent personal-capacity research conducted outside working hours using exclusively public models and datasets; views and artifacts are solely the author's own and do not represent any employer. Pure-PyTorch code, 23/23 offline CPU tests (CI green, with SHA-256 artifact-integrity checks on the IRT and Run E outputs), one-click Colab runners, and all raw JSON are at \fn{github.com/FranzuBaren/preference-circuit-pilot}. Instruct-SAEs: \fn{andyrdt/saes-llama-3.1-8b-instruct} (BatchTopK, 131,072 features/layer, Apache-2.0).
+
+\vspace{3pt}{\color{rulewarm}\hrule height 0.5pt}
+\seclabel{Selected references}\vspace{2pt}
+{\footnotesize\sloppy
+\begin{itemize}[leftmargin=1.3em, itemindent=-1.3em, label={}, itemsep=2pt, topsep=1pt]
+  \item Fonseca Rivera, J., Shah, N., Africa, D. D., \& Voudouris, K. (2026). Item Response Theory for AI Safety. arXiv:2608.05086.
+  \item Kowalski, M. M., Fonseca Rivera, J., Macar, U., \& Africa, D. D. (2026). Measuring Activation Control in Large Language Models. arXiv:2608.21664.
+  \item Kram\'ar, J., Lieberum, T., Shah, R., \& Nanda, N. (2024). AtP*: Localizing LLM Behaviour to Components. arXiv:2403.00745.
+  \item Bussmann, B., Leask, P., \& Nanda, N. (2024). BatchTopK Sparse Autoencoders. arXiv:2412.06410.
+  \item Sofroniew, N., et al. (2026). Emotion Concepts and Their Function in a Large Language Model. Anthropic, arXiv:2604.07729.
+  \item Zou, A., Phan, L., Chen, S., et al. (2023). Representation Engineering: A Top-Down Approach to AI Transparency. arXiv:2310.01405.
+\end{itemize}}
+
+\end{document}

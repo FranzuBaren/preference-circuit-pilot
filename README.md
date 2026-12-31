@@ -1,9 +1,9 @@
 # `preference-circuit-pilot`
 
 [![Offline Verification CI](https://github.com/FranzuBaren/preference-circuit-pilot/actions/workflows/ci.yml/badge.svg)](https://github.com/FranzuBaren/preference-circuit-pilot/actions/workflows/ci.yml)
-[![Technical Note PDF](https://img.shields.io/badge/Technical%20Note-5--Page%20PDF-0f766e.svg)](note_preference_circuit_pilot.pdf)
+[![Technical Note PDF](https://img.shields.io/badge/Technical%20Note-5--Page%20PDF-1d4ed8.svg)](note_preference_circuit_pilot.pdf)
 
-> **5-Page Technical Note:** [**Do Self-Reports, Choices, and Valence Directions Share Circuits? Pre-Registered Falsification Across Four Model Families, 2PL IRT Psychometrics, and 131k Instruct-SAEs (`note_preference_circuit_pilot.pdf`)**](note_preference_circuit_pilot.pdf)  
+> **5-Page Technical Note:** [**A Model's Words and Its Choices Run on Different Circuits: Pre-Registered Falsification Across Four Model Families, 2PL IRT Psychometrics, and 131k Instruct-SAEs (`note_preference_circuit_pilot.pdf`)**](note_preference_circuit_pilot.pdf)  
 > **Companion 32B White-Box Organism (Adversarial Verbal-CoT vs. Revealed-Choice Split):** [**`argus-assurance-capture-32b`**](https://github.com/FranzuBaren/argus-assurance-capture-32b) (`Qwen3-32B`, certified `n=112`, `0/75` CoT flips, `92.5–96.4%` zero-shot `cotrh_v2` evasion @1%FPR vs. pre-CoT Layer `L49` linear detection `0.859` & `−190.9pp` causal inversion; Part 1: [`covert-capture-audit`](https://github.com/FranzuBaren/covert-capture-audit))
 
 <!-- 60S_HERO_START -->
