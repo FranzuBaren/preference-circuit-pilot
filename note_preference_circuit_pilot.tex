@@ -15,6 +15,8 @@
 \usepackage{needspace}
 \usepackage[most]{tcolorbox}
 \usepackage[hidelinks, colorlinks=true, urlcolor=brick, citecolor=brick, linkcolor=brick]{hyperref}
+\usepackage{xurl}
+\newcommand{\weburl}[1]{{\ttfamily\footnotesize\color{brickdk}\nolinkurl{#1}}}
 
 \definecolor{paper}{HTML}{FBFCFE}
 \definecolor{ink}{HTML}{16202E}
@@ -55,8 +57,8 @@
 \newcommand{\meta}[2]{{\sanssemi\fontsize{6.3}{7}\selectfont\color{brick}\addfontfeatures{LetterSpace=10.0}\MakeUppercase{#1}}\hspace{4pt}{\ttfamily\fontsize{7.5}{8}\selectfont\color{ink}#2}}
 \newcommand{\divr}{\hspace{7pt}\textcolor{rulewarm}{\rule[-0.45ex]{0.4pt}{1.7ex}}\hspace{7pt}}
 \newcommand{\kptf}[1]{\tikz[baseline=(c.base)]{\node[fill=brick,circle,inner sep=0pt,minimum size=14pt,text=white,font=\sanssemi\fontsize{8.5}{8.5}\selectfont](c){#1};}}
-\newcommand{\msgcard}[3]{\begin{tcolorbox}[enhanced,nobeforeafter,width=\linewidth,height=3.55cm,boxrule=0pt,colback=tilebg,arc=3pt,left=10pt,right=9pt,top=7pt,bottom=6pt,valign=top,borderline west={2.2pt}{0pt}{brick}]
-  {\kptf{#1}}\\[4pt]{\semi\fontsize{9.2}{10.4}\selectfont\color{ink}#2}\\[3pt]{\fontsize{7.9}{9.2}\selectfont\color{muted}#3\par}\end{tcolorbox}}
+\newcommand{\msgcard}[3]{\begin{tcolorbox}[enhanced,nobeforeafter,width=\linewidth,height=3.8cm,boxrule=0pt,colback=tilebg,arc=3pt,left=10pt,right=9pt,top=7pt,bottom=6pt,valign=top,borderline west={2.2pt}{0pt}{brick}]
+  \raggedright{\kptf{#1}}\\[4pt]{\semi\fontsize{9.2}{10.4}\selectfont\color{ink}#2}\\[3pt]{\fontsize{7.9}{9.2}\selectfont\color{muted}#3}\end{tcolorbox}}
 
 \begin{document}
 \fontsize{9}{12}\selectfont
@@ -166,7 +168,7 @@ Mechanistic studies of model preferences are unusually vulnerable to artifacts t
 \sect{Section 6}{What survives, and the next experiment}
 Two architectures with distinct controllability clear both KL gates, replicate head-level attribution overlap, steer symmetrically on neutral pairs, and invert cleanly under true preference negation while RC stays positive: a shared, KL-valid valence core with semantic-negation composition. Three things died cleanly, with no spin: the SAE double dissociation (falsified by E1), a 1D sentiment-orthogonal direction (null), and the execution-primed RC margin under a matched prefill. The sharp residual, that matched-prefill RC resists the same steering SR obeys, defines the Week-1 target: a $2\times2$ interface factorial (\fn{Task:} vs.\ \fn{Selection:} vs.\ free-form execution $\times$ single- vs.\ multi-layer steering) across Llama and Gemma-2, to decide whether lower-controllability RC resistance is a genuine SR--RC dissociation or prefill-gated readout suppression.
 
-\textbf{Reproducibility.}\; Independent personal-capacity research conducted outside working hours using exclusively public models and datasets; views and artifacts are solely the author's own and do not represent any employer. Pure-PyTorch code, 23/23 offline CPU tests (CI green, with SHA-256 artifact-integrity checks on the IRT and Run E outputs), one-click Colab runners, and all raw JSON are at \fn{github.com/FranzuBaren/preference-circuit-pilot}. Instruct-SAEs: \fn{andyrdt/saes-llama-3.1-8b-instruct} (BatchTopK, 131,072 features/layer, Apache-2.0).
+\textbf{Reproducibility.}\; Independent personal-capacity research conducted outside working hours using exclusively public models and datasets; views and artifacts are solely the author's own and do not represent any employer. Pure-PyTorch code, 23/23 offline CPU tests (CI green, with SHA-256 artifact-integrity checks on the IRT and Run E outputs), one-click Colab runners, and all raw JSON are at \weburl{github.com/FranzuBaren/preference-circuit-pilot}. Instruct-SAEs: \fn{andyrdt/saes-llama-3.1-8b-instruct} (BatchTopK, 131,072 features/layer, Apache-2.0).
 
 \vspace{3pt}{\color{rulewarm}\hrule height 0.5pt}
 \seclabel{Selected references}\vspace{2pt}
